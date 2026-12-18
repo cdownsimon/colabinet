@@ -28,7 +28,7 @@ a malformed file is reported there and never stops the console.
 | `qwen36-35b-a3b-strata-ud-q4-k-xl` | Strata | 23.75 GB with vision | T4-HIGHMEM, L4, A100, A100-80 |
 | `inkling-2-mini-sq-10` | Strata | 10.47 GB + vision | T4 and larger |
 | `inkling-2-mini-sq-15` | Strata | 14.35 GB + vision | T4 and larger |
-| `inkling-2-mini-sq-20` | Strata | 19.35 GB + vision | L4 and larger |
+| `inkling-2-mini-sq-20` | Strata | 19.35 GB + vision | T4 classes with host RAM offload, L4 and larger |
 
 Qwen3.8 presets with `abl` in their ID use Huihui abliterated weights. The Models page shows each model's licence.
 
@@ -169,10 +169,15 @@ streamed text with usage, and an image request through the CPU encoder.
 
 The `inkling-2-mini-sq-10`, `inkling-2-mini-sq-15`, and `inkling-2-mini-sq-20` presets use the
 [native Strata packs](https://huggingface.co/strata-engine/Inkling-2-Mini-Strata) and a separately verified
-`strata-inkling` 0.1.65 CUDA engine. They launch with 8K context, FP16 KV, embedded DSpark and the 0.64 GB vision
-pack. The VM checks expert placement against available VRAM and host RAM, and rejects configurations that would
-spill experts to disk. The setup checks the loaded pack, context, vision capability, KV type and draft mode before
-the session becomes ready.
+`strata-inkling` 0.1.65 CUDA engine. They launch with 8K context, FP16 KV and the 0.64 GB vision pack.
+The VM checks expert placement against available VRAM and host RAM and rejects configurations that would
+spill experts to disk. On both T4 classes, SQ-20 placed 4.53 GB of experts in host RAM and used 14,635 MiB
+of VRAM at readiness in the [December 19 measurements](benchmarks/2026-11-23-colab-inkling-2-mini.md).
+
+Setup checks the loaded pack, context, vision capability, KV type and embedded drafter. In the December L4
+runs the engine identified the drafter as `dspark` but reported `drafting: off`. The separate
+[DSpark comparison](benchmarks/2026-11-23-colab-inkling-dspark.md) uses Strata v0.2.20 and measures
+drafts offered and accepted with drafting disabled and enabled.
 
 ## Vision requests
 

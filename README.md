@@ -155,7 +155,10 @@ including the llama.cpp Flash-Next results. Rates and allocations vary by accoun
 See [engines and presets](docs/engines.md) for the preset format, fit rules and engine options.
 
 The [Inkling 2 Mini Colab benchmark](docs/benchmarks/2026-11-23-colab-inkling-2-mini.md) records generation,
-prefill and VRAM for the native Strata packs on v0.2.19 at 8K context.
+prefill and VRAM for the native Strata packs on v0.2.19 at 8K context. On December 19 the L4 measured
+37.0, 31.4 and 31.3 tok/s generation for SQ-10, SQ-15 and SQ-20, respectively. Prefill reached
+1,018, 893 and 766 tok/s in the same order. SQ-20 also ran with host RAM offload at 4.0 tok/s on T4
+and 9.0 tok/s on T4 High-Memory, with 363 tok/s prefill on both.
 
 <!-- inkling-dspark-benchmark -->
 The [Inkling 2 Mini DSpark comparison](docs/benchmarks/2026-11-23-colab-inkling-dspark.md) uses Strata v0.2.20. The medians below show generation in tok/s with DSpark off and on where both were measured.
@@ -163,7 +166,7 @@ The [Inkling 2 Mini DSpark comparison](docs/benchmarks/2026-11-23-colab-inkling-
 - T4 SQ-10 19.9 / 22.9
 - T4-HIGHMEM SQ-10 20.8 / 21.9
 - L4 SQ-15 34.1 / 38.0
-- L4 SQ-20 with DSpark on at 39.0 tok/s generation and 816 tok/s prefill
+- L4 SQ-20 33.8 / 38.3 (13.5% faster generation, 759 / 763 tok/s prefill)
 <!-- /inkling-dspark-benchmark -->
 
 ## Safety, cost and privacy

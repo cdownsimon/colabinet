@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-24",
+  "date": "2026-12-19",
   "strata_version": "0.2.20",
   "engine_version": "0.1.66",
   "temperature": 1.0,
@@ -100,12 +100,23 @@
       "gpu": "L4",
       "pack": "SQ-20",
       "preset_id": "inkling-2-mini-sq-20",
-      "date": "2026-11-24",
+      "date": "2026-12-19",
       "arms": {
+        "off": {
+          "generation_tps": 33.75,
+          "prefill_tps": 759.45,
+          "visible_ttft_ms": 203,
+          "vram_mib": 20124,
+          "drafts_offered": 0,
+          "drafts_accepted": 0,
+          "draft_accept_pct": null,
+          "warm_count": 4,
+          "long_count": 2
+        },
         "dspark": {
-          "generation_tps": 39.0,
-          "prefill_tps": 816.35,
-          "visible_ttft_ms": 193,
+          "generation_tps": 38.3,
+          "prefill_tps": 762.6,
+          "visible_ttft_ms": 206,
           "vram_mib": 21144,
           "drafts_offered": 2244,
           "drafts_accepted": 788,
@@ -114,28 +125,28 @@
           "long_count": 2
         }
       },
-      "status": "DSpark on measured"
+      "status": "Measured Dec. 19"
     },
     {
       "gpu": "A100",
       "pack": "SQ-20",
       "preset_id": "inkling-2-mini-sq-20",
       "arms": {},
-      "status": "Allocation unavailable (Nov. 26)"
+      "status": "Allocation unavailable (Dec. 19)"
     },
     {
       "gpu": "A100-80",
       "pack": "SQ-20",
       "preset_id": "inkling-2-mini-sq-20",
       "arms": {},
-      "status": "Allocation unavailable (Nov. 26)"
+      "status": "Allocation unavailable (Dec. 19)"
     },
     {
       "gpu": "G4",
       "pack": "SQ-20",
       "preset_id": "inkling-2-mini-sq-20",
       "arms": {},
-      "status": "Allocation unavailable (Nov. 26)"
+      "status": "Allocation unavailable (Dec. 19)"
     }
   ]
 }
