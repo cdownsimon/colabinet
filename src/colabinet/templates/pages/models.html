@@ -37,18 +37,20 @@
         <span class="badge" data-tone="{{ fit_tone(f, preset.engine) }}">{{ f.label }}</span>
         {% if not (preset.engine in ('exllamav3', 'strata') and f.gpu == 'CPU') %}<span class="cb-muted">Context: {{ (f.ctx // 1024) }}K<br>KV cache: {{ f.kv }}</span>
         {% if f.kv_unknown %}<span class="cb-muted">KV memory unknown</span>{% endif %}{% endif %}
-        {% if f.measured %}<span class="cb-fit-speed" title="{{ f.measured.detail }}">Measured <strong>{{ f.measured.gen }}</strong> tok/s{% if f.measured.prefill %}<br>Prefill {{ f.measured.prefill }} tok/s{% endif %}</span>{% endif %}
+        {% if f.measured %}<span class="cb-fit-speed" title="{{ f.measured.detail }}">Measured <strong>{{ f.measured.gen }}</strong> tok/s{% if f.measured.prefill %}<br>Prefill {{ f.measured.prefill }} tok/s{% endif %}
+          {% if f.measured.date %}<br><time class="cb-muted" datetime="{{ f.measured.date }}">{{ f.measured.date }}</time>{% endif %}
+        </span>{% endif %}
       </div>
       {% endfor %}
     </div>
-    {% if preset.measured %}<p class="cb-footnote">{{ icon('info') }}<span>Measured: engine-reported generation speed on a short prompt and prefill on a {% if preset.repo == inkling_repo %}~4,800{% else %}4K{% endif %}-token prompt at the preset's defaults{% set dates = preset.measured.values() | map(attribute='date') | select | unique | list %}{% if dates %} ({{ dates | join(', ') }}){% endif %}. Classes without a figure were not measured or could not run it.</span></p>{% endif %}
-    <p class="cb-footnote">{{ icon('info') }}<span>Context is the token limit; KV cache is separate from model weight quantization. {% if preset.engine == 'strata' and preset.repo == qwen36_repo %}Qwen3.6 places experts in VRAM and host RAM. This preset uses fixed FP32 KV and CPU vision.{% elif preset.engine == 'strata' and preset.repo == inkling_repo %}Inkling 2 Mini places experts in GPU and host memory, with FP16 KV and embedded DSpark.{% elif preset.engine == 'strata' %}Strata uses a GPU expert cache plus host RAM and a shared 28.8 GB PLE table; download size is not VRAM residency. Badges describe recorded GPU evidence, not estimated residency or a full-context guarantee.{% else %}Fit is advisory{% if preset.engine == 'llamacpp' %}; CPU offload needs sufficient host RAM{% endif %}{% if preset.mmproj or preset.vision %}; vision workspace is not included{% endif %}.{% endif %}</span></p>
+    {% if preset.measured %}<p class="cb-footnote">{{ icon('info') }}<span>Measured: engine-reported generation speed on a short prompt and prefill on a {% if preset.repo in inkling_repos %}~4,800{% else %}4K{% endif %}-token prompt at the preset's defaults{% set dates = preset.measured.values() | map(attribute='date') | select | unique | list %}{% if dates %} ({{ dates | join(', ') }}){% endif %}. Classes without a figure were not measured or could not run it.</span></p>{% endif %}
+    <p class="cb-footnote">{{ icon('info') }}<span>Context is the token limit; KV cache is separate from model weight quantization. {% if preset.engine == 'strata' and preset.repo == qwen36_repo %}Qwen3.6 places experts in VRAM and host RAM. This preset uses fixed FP32 KV and CPU vision.{% elif preset.engine == 'strata' and preset.repo in inkling_repos %}Inkling 2 Mini places experts in GPU and host memory, with FP16 KV. DFlash2 can be disabled by the engine when experts use host RAM.{% elif preset.repo == qwen4_repo %}Qwen4 uses INT8 KV and an additional 11.52 GB lookup table. Setup rejects disk spill.{% elif preset.engine == 'strata' %}Strata uses a GPU expert cache plus host RAM and a shared 28.8 GB PLE table; download size is not VRAM residency. Badges describe recorded GPU evidence, not estimated residency or a full-context guarantee.{% else %}Fit is advisory{% if preset.engine == 'llamacpp' %}; CPU offload needs sufficient host RAM{% endif %}{% if preset.mmproj or preset.vision %}; vision workspace is not included{% endif %}.{% endif %}</span></p>
     {% set benchmarks = preset.evidence.items() | selectattr('1.performance') | list %}
     <dl class="cb-kv cb-perf">
       <dt>Local requests</dt><dd>{% for bucket in item.measured %}{{ bucket.gpu }}: <strong>{{ bucket.tps | num(1) }} t/s</strong> median ({{ bucket.n }} req, {{ bucket.out | num }} tokens out){% if not loop.last %} · {% endif %}{% else %}<span class="cb-muted">not used yet</span>{% endfor %}</dd>
       {% for gpu, evidence in benchmarks %}<dt>Saved benchmarks · {{ gpu }}</dt><dd>{{ evidence.performance }}</dd>{% endfor %}
       {% for row in inkling_benchmark.rows if row.preset_id == preset.id and row.arms %}
-      <dt>Colab v{{ inkling_benchmark.strata_version }} · {{ row.gpu }}</dt>
+      <dt>Historical DSpark · Colab v{{ inkling_benchmark.strata_version }} · {{ row.gpu }}</dt>
       <dd>
         {% for mode, label in [('off', 'DSpark off'), ('dspark', 'DSpark on')] if row.arms.get(mode) %}
         {% set measured = row.arms[mode] %}

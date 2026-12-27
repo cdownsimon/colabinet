@@ -55,6 +55,14 @@ def test_exllamav3_needs_a_gpu_with_room_for_weights_and_cache():
     assert statuses("qwen38-27b-exl3-4bpw", kv="Q8", ctx=4096)["T4"] != "blocked"
 
 
+@pytest.mark.parametrize("bits", ["310", "410"])
+def test_inkling_exl3_prefill_exceeds_t4_shared_memory(bits):
+    rows = fits(f"inkling-2-mini-exl3-{bits}bpw", ctx=4096)
+    for gpu in ("T4", "T4-HIGHMEM"):
+        assert rows[gpu]["status"] == "blocked" and "68 KiB" in rows[gpu]["message"]
+    assert rows["L4"]["status"] != "blocked"
+
+
 def test_llamacpp_offload_stays_available_until_vram_and_host_ram_run_out():
     q4 = fits("qwen38-27b-q4km")
     assert q4["CPU"]["status"] == "blocked" and q4["CPU"]["label"] == "Too large"

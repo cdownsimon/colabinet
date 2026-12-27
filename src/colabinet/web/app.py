@@ -19,7 +19,7 @@ from fastapi.templating import Jinja2Templates
 from ..api import parse_deadline
 from ..config import GPU_CLASSES, PACKAGE_DIR, VRAM_GB
 from ..diagnostics import redact_diagnostic
-from ..engines.strata import INKLING_REPO, QWEN36_REPO
+from ..engines.strata import INKLING_REPOS, QWEN36_REPO, QWEN4_REPO
 from ..fit import hf_file_gb
 from ..metrics import CHARTS, GROUPS, MEASURES, TIME_PRESETS, QueryError, QuerySpec, to_csv
 from ..presets import PresetError
@@ -90,7 +90,8 @@ def make_templates() -> Jinja2Templates:
     env.filters.update(ago=_ago, dur=_dur, num=_num, when=_when, day=views.now_str, tojson_attr=json.dumps)
     env.globals.update(gpu_classes=GPU_CLASSES, vram=VRAM_GB, state_variant=views.state_variant)
     env.globals["qwen36_repo"] = QWEN36_REPO
-    env.globals["inkling_repo"] = INKLING_REPO
+    env.globals["inkling_repos"] = sorted(INKLING_REPOS)
+    env.globals["qwen4_repo"] = QWEN4_REPO
     env.globals["inkling_benchmark"] = INKLING_BENCHMARK
     return templates
 
@@ -207,6 +208,7 @@ def mount_ui(app: FastAPI, sup: Supervisor, csrf: str) -> None:
                 f"SELECT DISTINCT {col} AS v FROM request_stats WHERE {col} IS NOT NULL ORDER BY 1 LIMIT 50")
             options[key] = [item["v"] for item in rows]
         return await page(request, "pages/metrics.html", "metrics", spec=spec, options=options,
+                          presets=[] if isinstance(sup.presets, PresetError) else sup.presets.presets.values(),
                           groups=list(GROUPS), measures=list(MEASURES) + ["cu", "out_per_cu"],
                           times=list(TIME_PRESETS), charts=sorted(CHARTS), saved=await sup.store.saved_queries(),
                           saved_id=saved)
@@ -382,10 +384,12 @@ def mount_ui(app: FastAPI, sup: Supervisor, csrf: str) -> None:
             if rate and daily["cap"]:
                 left = daily["cap"] - daily["spend"]
                 daily["minutes_left"] = max(0.0, left / rate * 60)
+            repo = preset.repo if preset else form.get("repo")
             return partial(request, "partials/new_estimate.html", fit=fit, fit_display=fit, gpu_fit=fits,
                            suggest=suggest, cost=cost, daily=daily, gpu=gpu,
                            ctx=ctx, kv=kv, preset=preset, engine=engine, refusal_projection=projection,
-                           inkling=engine == "strata" and (preset.repo if preset else form.get("repo")) == INKLING_REPO)
+                           inkling=engine == "strata" and repo in INKLING_REPOS,
+                           qwen4=engine == "strata" and repo == QWEN4_REPO)
         except (ValueError, TypeError):
             return JSONResponse({"error": "check context, KV cache and cost fields"}, 409)
 

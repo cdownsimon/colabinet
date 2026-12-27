@@ -19,6 +19,7 @@ from ..engines.strata import (
     QWEN36_KV,
     QWEN36_QUANT,
     QWEN36_RAM_GIB,
+    QWEN4_FILES,
 )
 from ..fit import EXL3_OVERHEAD_GB, OVERHEAD_GB, Fit, estimate, kv_gb
 from ..metrics import cu_by_group
@@ -236,14 +237,17 @@ def fit_presentation(engine: str, fit: Fit, preset: Preset | None, gpu: str,
         evidence = preset.evidence.get(gpu) if preset else None
         if evidence:
             label, variant = _EVIDENCE_BADGES[evidence.status]
-            limits = (" Available memory and context affect fit." if strata_quant in INKLING_FILES.values()
+            limits = (" Available memory and context affect fit." if strata_quant == "inkling"
                       else " Recorded evidence is not a RAM/VRAM estimate or a guarantee "
                            "for the requested context, PLE mode or refusal projection.")
             return {"label": label, "variant": variant, "message": evidence.message + limits}
-        if strata_quant in INKLING_FILES.values():
+        if strata_quant == "inkling":
             return {"label": "Not benchmarked", "variant": "outline",
                     "message": "Inkling 2 Mini can place experts in GPU and host memory. Fit depends on the "
                                "pack, context length and available memory."}
+        if strata_quant in QWEN4_FILES.values():
+            return {"label": "Not benchmarked", "variant": "outline",
+                    "message": "Qwen4 uses a shared 11.52 GB lookup table. Setup checks host RAM and VRAM."}
         if strata_quant == QWEN36_QUANT:
             return {"label": "Not benchmarked", "variant": "outline",
                     "message": "Qwen3.6 places experts in VRAM and host RAM. This preset uses CPU vision."}
@@ -256,6 +260,10 @@ def fit_presentation(engine: str, fit: Fit, preset: Preset | None, gpu: str,
     variant = "secondary" if fit.verdict == "fits" else "outline"
     message = fit.message
     if engine == "exllamav3":
+        if preset and preset.repo == "turboderp/Inkling-2-Mini-exl3" and gpu in ("T4", "T4-HIGHMEM"):
+            return {"label": "Unsupported GPU", "variant": "destructive",
+                    "message": "ExLlamaV3 1.7.6 needs 68 KiB of shared memory per block for Inkling prefill. "
+                               "Both T4 classes provide 64 KiB. Choose L4 or use Strata on T4."}
         if fit.verdict == "cpu":
             label, variant, message = "GPU required", "destructive", "ExLlamaV3 requires a GPU runtime"
         elif fit.verdict == "spills":
@@ -328,6 +336,9 @@ def gpu_fit(engine: str, gpu: str, preset: Preset | None, weights_gb: float | No
             and host_ram_gb and host_ram_gb * 1e9 / 2**30 < QWEN36_RAM_GIB):
         shown = {"label": "Not enough RAM", "variant": "destructive",
                  "message": f"Strata Qwen3.6 {QWEN36_QUANT} needs {QWEN36_RAM_GIB} GiB host RAM"}
+    if engine == "strata" and strata_quant in QWEN4_FILES.values() and gpu == "T4" and ctx >= 8192:
+        shown = {"label": "Not enough RAM", "variant": "destructive",
+                 "message": "Strata's Qwen4 planner requires disk spill on standard T4 at 8K. Use high RAM."}
     return {"gpu": gpu, "verdict": fit.verdict, "ctx": ctx, "kv": kv, "kv_gb": fit.kv_gb,
             "status": {"destructive": "blocked", "secondary": "ok"}.get(shown["variant"], "warn"),
             "measured": measured_speed(preset.measured.get(gpu) if preset else None), **shown}
@@ -361,10 +372,13 @@ def fit_matrix(preset, host_ram: dict[str, float] | None = None) -> list[dict[st
 
 
 def strata_quant(file: str | None) -> str | None:
+    if file in QWEN4_FILES:
+        return QWEN4_FILES[file]
     if file == QWEN36_FILE:
         return QWEN36_QUANT
     if file in INKLING_FILES:
-        return INKLING_FILES[file]
+        # Both Qwen3.6 and Inkling offer UD-Q4_K_XL. Only Qwen3.6 needs its 32 GiB host guard.
+        return "inkling"
     return file.split("/", 1)[0] if file and file.split("/", 1)[0] in STRATA_MODELS else None
 
 
@@ -382,7 +396,9 @@ def session_fit(engine: str, preset: Preset | None, gpus: list[str], host_ram: d
     default_ctx = QWEN36_CTX if quant == QWEN36_QUANT else 131072 if strata else 32768
     default_kv = QWEN36_KV if quant == QWEN36_QUANT else {
         "exllamav3": "FP16", "strata": "int8"}.get(engine, "f16")
-    if quant in INKLING_FILES.values():
+    if quant in QWEN4_FILES.values():
+        default_ctx = 8192
+    if quant == "inkling":
         default_ctx, default_kv = INKLING_CTX, INKLING_KV
     out = {}
     for gpu in gpus:
@@ -454,6 +470,8 @@ def custom_preset_toml(run: dict[str, Any]) -> str:
     if run["engine"] == "strata":
         if run["file_or_rev"] in INKLING_FILES:
             settings = f'vision = true\n\n[preset.gpu.default]\nctx = {INKLING_CTX}\nkv = "{INKLING_KV}"\n'
+        elif run["file_or_rev"] in QWEN4_FILES:
+            settings = 'vision = true\n\n[preset.gpu.default]\nctx = 8192\nkv = "int8"\n'
         elif run["file_or_rev"] == QWEN36_FILE:
             settings = 'vision = true\n\n[preset.gpu.default]\nctx = 8192\nkv = "f32"\n'
         else:

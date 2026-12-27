@@ -10,8 +10,8 @@ from pathlib import Path
 from ..config import PACKAGE_DIR
 from .base import VM_DIR, VM_ROOT, RunSpec
 
-TABBY_COMMIT = "47281587fafbd69e50aaf77c7626f390811126b6"
-WHEEL = "1.6.7"
+TABBY_COMMIT = "e3fead4f08b309e40693da7ecf071ce48c17bbd4"
+WHEEL = "1.7.6"
 
 
 class ExLlamaV3Engine:

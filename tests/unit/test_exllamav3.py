@@ -19,12 +19,12 @@ sx = importlib.util.module_from_spec(module_spec)
 module_spec.loader.exec_module(sx)
 
 
-COMMIT = "47281587fafbd69e50aaf77c7626f390811126b6"
+COMMIT = "e3fead4f08b309e40693da7ecf071ce48c17bbd4"
 
 
 @pytest.mark.parametrize("version,torch,cuda", [
-    ("1.6.7", "2.11.0+cu128", "cu128"),
-    ("1.6.7", "2.11.0+cu130", "cu132"),
+    ("1.7.6", "2.11.0+cu128", "cu128"),
+    ("1.7.6", "2.11.0+cu130", "cu132"),
     ("1.5.2", "2.11.0+cu130", "cu132"),
 ])
 def test_wheel_pairings(version, torch, cuda):
@@ -37,7 +37,7 @@ def test_wheel_pairings(version, torch, cuda):
 @pytest.mark.parametrize("torch,tag", [("2.14.1+cu130", "cp313"), ("2.11.0+cpu", "cp313"),
                                        ("2.11.0", "cp313"), ("2.11.0+cu128", "cp315")])
 def test_unsupported_wheel_pairing(torch, tag):
-    url, err = sx.wheel_url("1.6.7", torch, tag)
+    url, err = sx.wheel_url("1.7.6", torch, tag)
     assert url is None and torch in err
 
 
@@ -45,13 +45,13 @@ def test_install_isolated_from_host_and_rechecks_cached_pair(tmp_path, monkeypat
     venv = tmp_path / "private env"
     tabby = tmp_path / "tabby"
     (tabby / ".git").mkdir(parents=True)
-    (tabby / f".installed-{COMMIT[:12]}-1.6.7").touch()  # Old host install.
+    (tabby / f".installed-{COMMIT[:12]}-1.7.6").touch()  # Old host install.
     host = tmp_path / "host"
     host.mkdir()
     (host / "torch.py").write_text("__version__ = '2.14.1+cu130'")
     monkeypatch.setenv("PYTHONPATH", str(host))
     monkeypatch.setenv("EXL_TABBY_COMMIT", COMMIT)
-    monkeypatch.setenv("EXL_WHEEL", "1.6.7")
+    monkeypatch.setenv("EXL_WHEEL", "1.7.6")
     monkeypatch.delenv("EXL_TORCH", raising=False)
     monkeypatch.setattr(sx, "VENV", venv)
     monkeypatch.setattr(sx, "TABBY_DIR", str(tabby))
@@ -62,7 +62,7 @@ def test_install_isolated_from_host_and_rechecks_cached_pair(tmp_path, monkeypat
     # Use a real private interpreter for the import check. Stub network installs with tiny distributions.
     site = venv / f"lib/python{sys.version_info.major}.{sys.version_info.minor}/site-packages"
     python = str(venv / "bin/python")
-    version = "1.6.7+cu128.torch2.11.0"
+    version = "1.7.6+cu128.torch2.11.0"
     calls = []
     original_sh = sx.sh
 
@@ -78,7 +78,7 @@ def test_install_isolated_from_host_and_rechecks_cached_pair(tmp_path, monkeypat
             (site / "torch.py").write_text("__version__ = '2.11.0+cu128'")
             (site / "exllamav3_ext.py").touch()
             (site / "exllamav3.py").touch()  # Distribution metadata is the version authority.
-            metadata = site / "exllamav3-1.6.7+cu128.torch2.11.0.dist-info"
+            metadata = site / "exllamav3-1.7.6+cu128.torch2.11.0.dist-info"
             metadata.mkdir(exist_ok=True)
             (metadata / "METADATA").write_text(f"Name: exllamav3\nVersion: {version}\n")
         return 0, ""
@@ -93,7 +93,7 @@ def test_install_isolated_from_host_and_rechecks_cached_pair(tmp_path, monkeypat
     installs = [args for args in calls if args[:3] == [python, "-m", "pip"] and "install" in args]
     assert len(installs) == 2
     assert installs[0][-3:] == ["--index-url", "https://download.pytorch.org/whl/cu128", "torch==2.11.0+cu128"]
-    assert installs[1][-3:] == ["torch==2.11.0+cu128", sx.wheel_url("1.6.7", "2.11.0+cu128", "cp313")[0], str(tabby)]
+    assert installs[1][-3:] == ["torch==2.11.0+cu128", sx.wheel_url("1.7.6", "2.11.0+cu128", "cp313")[0], str(tabby)]
 
     calls.clear()
     sx.install(env)
@@ -105,7 +105,7 @@ def test_install_isolated_from_host_and_rechecks_cached_pair(tmp_path, monkeypat
     with pytest.raises(RuntimeError, match="verifying private torch and exllamav3"):
         sx.install(env)
     assert not (venv / ".installed").exists()
-    version = "1.6.7+cu128.torch2.11.0"
+    version = "1.7.6+cu128.torch2.11.0"
     sx.install(env)
     assert events[-1][1]["skipped"] is False
 
@@ -146,11 +146,11 @@ def test_exl3_preset_env_and_uploads():
     presets = load_presets(REPO_ROOT / "presets.toml")
     spec = RunSpec.from_preset(presets.presets["qwen38-27b-abl-exl3-4bpw"], "L4", presets.engines)
     assert (spec.engine, spec.revision, spec.ctx, spec.kv) == ("exllamav3", "4.00bpw", 65536, "FP16")
-    assert spec.release == f"1.6.7@{COMMIT}"
+    assert spec.release == f"1.7.6@{COMMIT}"
     eng = ENGINES["exllamav3"]
     env = eng.setup_env(spec, 8090, run_id=3)
     assert env["SCRIPT"] == "/content/colabinet/setup_exllamav3.py" and env["EXL_REVISION"] == "4.00bpw"
-    assert (env["EXL_WHEEL"], env["EXL_TABBY_COMMIT"]) == ("1.6.7", COMMIT)
+    assert (env["EXL_WHEEL"], env["EXL_TABBY_COMMIT"]) == ("1.7.6", COMMIT)
     assert eng.setup_env(replace(spec, release=None), 8090, 3) == env
     assert env["EXL_TEMPLATE"] == "/content/colabinet/templates/qwen38_effort_map.jinja"
     assert eng.inject_usage_option and all(local.exists() for local, _ in eng.uploads(spec))

@@ -3,14 +3,14 @@
 # (A100-80 falls back to A100 and T4-HIGHMEM to T4 when missing).
 
 [engines.llamacpp]
-release = "b12359"  # prebuilt llama-<release>-bin-ubuntu-cuda-12.8-x64 (bundles its own cudart)
+release = "b13368"  # prebuilt llama-<release>-bin-ubuntu-cuda-12.8-x64 (bundles its own cudart)
 
 [engines.exllamav3]
-wheel = "1.6.7"
-tabbyapi_commit = "47281587fafbd69e50aaf77c7626f390811126b6"
+wheel = "1.7.6"
+tabbyapi_commit = "e3fead4f08b309e40693da7ecf071ce48c17bbd4"
 
 [engines.strata]
-release = "c6f6427d9de9016fd92d13e29740f65625261df7"  # Strata v0.2.19
+release = "464a7bde8c67caf98a65a971fa8bc9856720941c"  # Strata v0.2.44
 
 [[preset]]
 id = "qwen38-27b-abl-q4k"
@@ -51,9 +51,9 @@ mmproj_gpu = true
 # not fit L4 at 256K. The stock chat template matches Qwen/Qwen3.8-27B, so the effort-mapped one applies.
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
-T4 = { gen_tps = 1.52, prefill_tps = 177.26, date = "2026-11-19", note = "1 warmed request, b12359" }
-T4-HIGHMEM = { gen_tps = 4.327, prefill_tps = 208.45, date = "2026-11-19", note = "3 warmed requests, b12359" }
-L4 = { gen_tps = 14.449, prefill_tps = 807.6, date = "2026-11-19", note = "3 warmed requests, b12359" }
+T4 = { gen_tps = 1.484, prefill_tps = 183.814, date = "2026-12-27", note = "1 warmed request, b13368" }
+T4-HIGHMEM = { gen_tps = 4.611, prefill_tps = 202.522, date = "2026-12-27", note = "3 warmed requests, b13368" }
+L4 = { gen_tps = 14.811, prefill_tps = 799.244, date = "2026-12-27", note = "3 warmed requests, b13368" }
 A100 = { gen_tps = 46.09, prefill_tps = 1302.95, date = "2026-11-19", note = "3 warmed requests, b12359" }
 A100-80 = { gen_tps = 48.235, prefill_tps = 1311.03, date = "2026-11-19", note = "3 warmed requests, b12359" }
 G4 = { gen_tps = 67.8, prefill_tps = 3527, date = "2026-10-13" }
@@ -93,10 +93,10 @@ kv = "f16"
 mmproj_gpu = true
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
-CPU = { gen_tps = 0.028, date = "2026-11-19", note = "4-token CPU diagnostic with disk paging, b12359" }
-T4 = { gen_tps = 1.447, prefill_tps = 186.2, date = "2026-11-19", note = "1 warmed request, b12359" }
-T4-HIGHMEM = { gen_tps = 4.044, prefill_tps = 222.01, date = "2026-11-19", note = "3 warmed requests, b12359" }
-L4 = { gen_tps = 14.827, prefill_tps = 841.57, date = "2026-11-19", note = "3 warmed requests, b12359" }
+CPU = { gen_tps = 0.023, date = "2026-12-27", note = "4-token CPU diagnostic, b13368" }
+T4 = { gen_tps = 1.372, prefill_tps = 194.97, date = "2026-12-27", note = "1 warmed request, b13368" }
+T4-HIGHMEM = { gen_tps = 4.269, prefill_tps = 211.552, date = "2026-12-27", note = "3 warmed requests, b13368" }
+L4 = { gen_tps = 15.213, prefill_tps = 824.656, date = "2026-12-27", note = "3 warmed requests, b13368" }
 A100 = { gen_tps = 48.829, prefill_tps = 1307.85, date = "2026-11-19", note = "3 warmed requests, b12359" }
 A100-80 = { gen_tps = 51.932, prefill_tps = 1318.04, date = "2026-11-19", note = "3 warmed requests, b12359" }
 G4 = { gen_tps = 71.2, prefill_tps = 3652, date = "2026-10-13" }
@@ -132,7 +132,7 @@ kv = "FP16"
 # 13.2 GB as the abliterated build (embeddings stay in system RAM); only the offloaded vision tower is larger.
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
-L4 = { gen_tps = 16.461, prefill_tps = 587.96, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
+L4 = { gen_tps = 15.702, prefill_tps = 829.93, date = "2026-12-27", note = "3 warmed requests, 1.7.6 + TabbyAPI e3fead4" }
 A100 = { gen_tps = 50.157, prefill_tps = 1860.0, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
 A100-80 = { gen_tps = 51.613, prefill_tps = 1882.86, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
 G4 = { gen_tps = 67.8, prefill_tps = 4854, date = "2026-10-13" }
@@ -169,7 +169,7 @@ kv = "FP16"
 # Start with 8K context. KV size is deliberately unknown for this hybrid architecture.
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
-L4 = { gen_tps = 16.495, prefill_tps = 711.6, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
+L4 = { gen_tps = 15.625, prefill_tps = 1122.792, date = "2026-12-27", note = "3 warmed requests, 1.7.6 + TabbyAPI e3fead4" }
 A100 = { gen_tps = 50.157, prefill_tps = 2757.42, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
 A100-80 = { gen_tps = 52.288, prefill_tps = 2844.19, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
 G4 = { gen_tps = 65.3, prefill_tps = 2346, date = "2026-10-13", note = "prefill includes the VM's first ExLlamaV3 kernel warm-up" }
@@ -253,10 +253,7 @@ GPU vision, warmed RAM-PLE: 91.6 t/s median (2 req, 512 tokens out), 1,119–3,6
 
 [preset.evidence.T4-HIGHMEM]
 status = "tested"
-message = """Preset test matrix on T4-HIGHMEM (Tesla T4 16GB, 54.8 GB host RAM): 32K context limit, int8 KV, GPU vision and
-normal mode as upstream's auto policy selected. A 26-token prompt, a 4,223-token prompt and an image question
-passed on a freshly loaded engine; one cold pass, not full-context validation.
-Source: docs/benchmarks/2026-10-13-qwen38-preset-matrix.md."""
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, MTP. Loaded at 32,768 tokens with int8 KV."
 
 [preset.evidence.A100-80]
 status = "tested"
@@ -273,7 +270,7 @@ passed on a freshly loaded engine; one cold pass, not full-context validation.
 Source: docs/benchmarks/2026-10-13-qwen38-preset-matrix.md."""
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
-T4-HIGHMEM = { gen_tps = 28.059, prefill_tps = 482.75, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
+T4-HIGHMEM = { gen_tps = 27.155, prefill_tps = 706.195, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP" }
 L4 = { gen_tps = 47.554, prefill_tps = 1277.01, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
 A100 = { gen_tps = 79.087, prefill_tps = 2683.46, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 A100-80 = { gen_tps = 88.8, prefill_tps = 2697.53, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
@@ -335,10 +332,7 @@ Both profiles used A100 40GB, GPU vision, direct PLE and 1,119–88,283 input to
 
 [preset.evidence.T4-HIGHMEM]
 status = "tested"
-message = """Preset test matrix on T4-HIGHMEM (Tesla T4 16GB, 54.8 GB host RAM): 32K context limit, int8 KV, GPU vision and
-low-RAM mode as upstream's auto policy selected. A 26-token prompt, a 4,223-token prompt and an image question
-passed on a freshly loaded engine; one cold pass, not full-context validation.
-Source: docs/benchmarks/2026-10-13-qwen38-preset-matrix.md."""
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, MTP. Loaded at 32,768 tokens with int8 KV."
 
 [preset.evidence.A100-80]
 status = "tested"
@@ -355,7 +349,7 @@ passed on a freshly loaded engine; one cold pass, not full-context validation.
 Source: docs/benchmarks/2026-10-13-qwen38-preset-matrix.md."""
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
-T4-HIGHMEM = { gen_tps = 18.954, prefill_tps = 73.7, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
+T4-HIGHMEM = { gen_tps = 13.379, prefill_tps = 83.194, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP" }
 L4 = { gen_tps = 33.084, prefill_tps = 338.82, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
 A100 = { gen_tps = 76.136, prefill_tps = 2745.42, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 A100-80 = { gen_tps = 71.897, prefill_tps = 2941.33, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
@@ -388,14 +382,16 @@ kv = "int8"
 
 [preset.evidence.L4]
 status = "tested"
-message = """Paid IQ3_S normal and refusal-projection runs on L4 with about 53 GiB host RAM,
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, MTP. Loaded at 32,768 tokens with int8 KV."
+performance = """Earlier benchmark
+Normal: 13.5 t/s median (3 req, 768 tokens out).
+Refusal projection: 13.7 t/s median (3 req, 768 tokens out).
+Both profiles used GPU vision, direct PLE, --low-ram on and 1,119–23,469 input tokens.
+Paid IQ3_S normal and refusal-projection runs on L4 with about 53 GiB host RAM,
 32K context limit, int8 KV, GPU vision, direct PLE I/O and explicit --low-ram on.
 Text, streaming, image/OCR and 1K/4K/24K nominal prompts passed; longest input 23,469 tokens.
 Per-request projection disable was exercised. Not full-32K validation.
 Source: Strata benchmark runs, 2026-10-06."""
-performance = """Normal: 13.5 t/s median (3 req, 768 tokens out).
-Refusal projection: 13.7 t/s median (3 req, 768 tokens out).
-Both profiles used GPU vision, direct PLE, --low-ram on and 1,119–23,469 input tokens."""
 
 [preset.evidence.A100]
 status = "tested"
@@ -410,10 +406,7 @@ Both profiles used A100 40GB, GPU vision, direct PLE and 1,119–88,283 input to
 
 [preset.evidence.T4-HIGHMEM]
 status = "tested"
-message = """Preset test matrix on T4-HIGHMEM (Tesla T4 16GB, 54.8 GB host RAM): 32K context limit, int8 KV, GPU vision and
-low-RAM mode as upstream's auto policy selected. A 26-token prompt, a 4,223-token prompt and an image question
-passed on a freshly loaded engine; one cold pass, not full-context validation.
-Source: docs/benchmarks/2026-10-13-qwen38-preset-matrix.md."""
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, MTP. Loaded at 32,768 tokens with int8 KV."
 
 [preset.evidence.A100-80]
 status = "tested"
@@ -430,8 +423,8 @@ passed on a freshly loaded engine; one cold pass, not full-context validation.
 Source: docs/benchmarks/2026-10-13-qwen38-preset-matrix.md."""
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
-T4-HIGHMEM = { gen_tps = 11.242, prefill_tps = 55.37, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
-L4 = { gen_tps = 24.016, prefill_tps = 68.61, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
+T4-HIGHMEM = { gen_tps = 11.132, prefill_tps = 58.167, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP" }
+L4 = { gen_tps = 14.756, prefill_tps = 115.222, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP" }
 A100 = { gen_tps = 69.967, prefill_tps = 2081.79, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 A100-80 = { gen_tps = 69.049, prefill_tps = 2730.99, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 G4 = { gen_tps = 53.4, prefill_tps = 4018, date = "2026-10-13" }
@@ -459,11 +452,14 @@ fixed FP32 KV, embedded MTP and CPU vision were confirmed. A short streamed text
 and an image request identified both shapes. VM setup reached readiness in 4m 20s on this run."""
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
-T4-HIGHMEM = { gen_tps = 53.335, prefill_tps = 760.3, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
+T4-HIGHMEM = { gen_tps = 63.264, prefill_tps = 851.75, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP, CPU vision, proxy disconnect" }
 L4 = { gen_tps = 65.41, prefill_tps = 1611.17, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
 A100 = { gen_tps = 135.078, prefill_tps = 6402.96, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 A100-80 = { gen_tps = 139.787, prefill_tps = 6471.44, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 
+[preset.evidence.T4-HIGHMEM]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, MTP, CPU vision, proxy disconnect. Loaded at 8,192 tokens with f32 KV."
 
 [[preset]]
 id = "inkling-2-mini-sq-10"
@@ -481,22 +477,21 @@ ctx = 8192
 kv = "fp16"
 
 [preset.measured]  # docs/benchmarks/2026-11-23-colab-inkling-2-mini.md
-T4 = { gen_tps = 16.855, prefill_tps = 395.39, date = "2026-11-23", note = "3 warmed requests, strata-inkling 0.1.65" }
-T4-HIGHMEM = { gen_tps = 17.971, prefill_tps = 426.39, date = "2026-12-19", note = "3 warmed requests, strata-inkling 0.1.65" }
-L4 = { gen_tps = 36.965, prefill_tps = 1017.53, date = "2026-12-19", note = "2 warmed requests, strata-inkling 0.1.65" }
+T4 = { gen_tps = 22.562, prefill_tps = 557.577, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
+T4-HIGHMEM = { gen_tps = 23.595, prefill_tps = 642.391, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
+L4 = { gen_tps = 42.16, prefill_tps = 1413.324, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect" }
 
 [preset.evidence.T4]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV, vision and DSpark. Readiness used 12,551 of 15,360 MiB VRAM in the November 23 Colab benchmark."
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2. Loaded at 8,192 tokens with fp16 KV."
 
 [preset.evidence.T4-HIGHMEM]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV and vision. Readiness used 12,551 of 15,360 MiB VRAM in the December 19 Colab benchmark."
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2. Loaded at 8,192 tokens with fp16 KV."
 
 [preset.evidence.L4]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV and vision. Readiness used 12,642 of 23,034 MiB VRAM in the December 19 Colab benchmark."
-
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect. Loaded at 8,192 tokens with fp16 KV."
 
 [[preset]]
 id = "inkling-2-mini-sq-15"
@@ -514,22 +509,22 @@ ctx = 8192
 kv = "fp16"
 
 [preset.measured]  # docs/benchmarks/2026-11-23-colab-inkling-2-mini.md
-T4 = { gen_tps = 5.858, prefill_tps = 384.23, date = "2026-11-23", note = "3 warmed requests, strata-inkling 0.1.65" }
-T4-HIGHMEM = { gen_tps = 8.123, prefill_tps = 402.33, date = "2026-11-23", note = "3 warmed requests, strata-inkling 0.1.65" }
-L4 = { gen_tps = 31.446, prefill_tps = 893.42, date = "2026-12-19", note = "3 warmed requests, strata-inkling 0.1.65" }
+T4 = { gen_tps = 16.396, prefill_tps = 409.721, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off, proxy disconnect" }
+T4-HIGHMEM = { gen_tps = 18.042, prefill_tps = 432.98, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off" }
+L4 = { gen_tps = 37.511, prefill_tps = 1520.527, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
 A100 = { gen_tps = 58.82, prefill_tps = 2518.06, date = "2026-11-23", note = "2 warmed requests, strata-inkling 0.1.65" }
 
 [preset.evidence.T4]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV, vision and DSpark. Readiness used 14,623 of 15,360 MiB VRAM in the November 23 Colab benchmark."
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off, proxy disconnect. Loaded at 8,192 tokens with fp16 KV."
 
 [preset.evidence.T4-HIGHMEM]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV, vision and DSpark. Readiness used 14,623 of 15,360 MiB VRAM in the November 23 Colab benchmark."
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off. Loaded at 8,192 tokens with fp16 KV."
 
 [preset.evidence.L4]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV and vision. Readiness used 16,340 of 23,034 MiB VRAM in the December 19 Colab benchmark."
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2. Loaded at 8,192 tokens with fp16 KV."
 
 [preset.evidence.A100]
 status = "tested"
@@ -539,11 +534,11 @@ message = "Loaded with 8K context, FP16 KV, vision and DSpark. Readiness used 16
 [[preset]]
 id = "inkling-2-mini-sq-20"
 engine = "strata"
-label = "Inkling 2 Mini SQ-20 (+vision)"
+label = "Inkling 2 Mini SQv2-20 (+vision)"
 repo = "strata-engine/Inkling-2-Mini-Strata"
-file = "Inkling-2-Mini-SQ-20.strata"
+file = "Inkling-2-Mini-SQv2-20.strata"
 alias = "inkling-2-mini-sq-20"
-weights_gb = 19.346685952
+weights_gb = 19.374768128
 licence = "Apache-2.0"
 vision = true
 
@@ -551,29 +546,257 @@ vision = true
 ctx = 8192
 kv = "fp16"
 
-[preset.measured]  # docs/benchmarks/2026-11-23-colab-inkling-2-mini.md
-T4 = { gen_tps = 4.039, prefill_tps = 362.89, date = "2026-12-19", note = "3 warmed requests, strata-inkling 0.1.65" }
-T4-HIGHMEM = { gen_tps = 8.965, prefill_tps = 362.98, date = "2026-12-19", note = "3 warmed requests, strata-inkling 0.1.65" }
-L4 = { gen_tps = 31.293, prefill_tps = 765.67, date = "2026-12-19", note = "3 warmed requests, strata-inkling 0.1.65" }
-A100 = { gen_tps = 73.968, prefill_tps = 2518.86, date = "2026-11-23", note = "2 warmed requests, strata-inkling 0.1.65" }
-A100-80 = { gen_tps = 78.519, prefill_tps = 2552.22, date = "2026-11-23", note = "2 warmed requests, strata-inkling 0.1.65" }
+[preset.measured]  # docs/benchmarks/2026-12-27-colab-matrix.md
+L4 = { gen_tps = 35.455, prefill_tps = 1358.671, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
+T4-HIGHMEM = { gen_tps = 26.835, prefill_tps = 362.248, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off" }
+T4 = { gen_tps = 9.069, prefill_tps = 196.154, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off, proxy disconnect" }
 
 [preset.evidence.T4]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV and vision. Readiness used 14,635 of 15,360 MiB VRAM in the December 19 Colab benchmark. Strata placed 4.53 GB of experts in host RAM."
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off, proxy disconnect. Loaded at 8,192 tokens with fp16 KV."
 
 [preset.evidence.T4-HIGHMEM]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV and vision. Readiness used 14,635 of 15,360 MiB VRAM in the December 19 Colab benchmark. Strata placed 4.53 GB of experts in host RAM."
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off. Loaded at 8,192 tokens with fp16 KV."
 
 [preset.evidence.L4]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV and vision. Readiness used 21,096 of 23,034 MiB VRAM in the December 19 Colab benchmark."
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2. Loaded at 8,192 tokens with fp16 KV."
 
-[preset.evidence.A100]
-status = "tested"
-message = "Loaded with 8K context, FP16 KV, vision and DSpark. Readiness used 21,330 of 40,960 MiB VRAM in the November 23 Colab benchmark."
+[[preset]]
+id = "inkling-2-mini-ud-q4-k-xl"
+engine = "llamacpp"
+label = "Inkling-2-Mini UD-Q4_K_XL (+vision)"
+repo = "unsloth/Inkling-2-Mini-GGUF"
+file = "Inkling-2-Mini-UD-Q4_K_XL.gguf"
+mmproj = "mmproj-BF16.gguf"
+alias = "inkling-2-mini"
+weights_gb = 17.63
+licence = "Apache-2.0"
 
-[preset.evidence.A100-80]
+[preset.gpu.default]
+ctx = 8192
+kv = "f16"
+
+[preset.measured]
+L4 = { gen_tps = 43.309, prefill_tps = 1062.917, date = "2026-12-27", note = "3 warmed requests, b13368, partial run, proxy disconnect" }
+T4-HIGHMEM = { gen_tps = 25.931, prefill_tps = 241.203, date = "2026-12-27", note = "3 warmed requests, b13368, 1280/768 token limits" }
+T4 = { gen_tps = 16.018, prefill_tps = 251.302, date = "2026-12-27", note = "3 warmed requests, b13368, proxy disconnect, 1280/768 token limits" }
+
+[[preset]]
+id = "inkling-2-mini-exl3-410bpw"
+engine = "exllamav3"
+label = "Inkling-2-Mini EXL3 4.10 bpw (+vision)"
+repo = "turboderp/Inkling-2-Mini-exl3"
+revision = "sc_4.10bpw"
+alias = "inkling-2-mini"
+vision = true
+vision_offload = true
+weights_gb = 14.3
+licence = "Apache-2.0"
+
+[preset.gpu.default]
+ctx = 8192
+kv = "FP16"
+
+[preset.measured]
+L4 = { gen_tps = 48.886, prefill_tps = 1750.939, date = "2026-12-27", note = "2 warmed requests, 1.7.6 + TabbyAPI e3fead4, partial run, proxy disconnect" }
+
+[[preset]]
+id = "qwen4-35b-a3b-ud-q4-k-xl"
+engine = "llamacpp"
+label = "Qwen4-35B-A3B UD-Q4_K_XL (+vision)"
+repo = "unsloth/Qwen4-35B-A3B-GGUF"
+file = "UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf"
+mmproj = "mmproj-BF16.gguf"
+alias = "qwen4-35b-a3b"
+weights_gb = 36.24
+licence = "Apache-2.0"
+
+[preset.gpu.default]
+ctx = 8192
+kv = "f16"
+
+[preset.measured]
+L4 = { gen_tps = 40.567, prefill_tps = 1107.672, date = "2026-12-27", note = "3 warmed requests, b13368" }
+T4-HIGHMEM = { gen_tps = 25.167, prefill_tps = 265.724, date = "2026-12-27", note = "3 warmed requests, b13368" }
+
+[[preset]]
+id = "qwen4-35b-a3b-exl3-365bpw"
+engine = "exllamav3"
+label = "Qwen4-35B-A3B EXL3 3.65 bpw (+vision)"
+repo = "turboderp/Qwen4-35B-A3B-exl3"
+revision = "3.65bpw_h5_ng8"
+alias = "qwen4-35b-a3b"
+vision = true
+vision_offload = true
+weights_gb = 38.81
+licence = "Apache-2.0"
+
+[preset.gpu.default]
+ctx = 8192
+kv = "FP16"
+
+[[preset]]
+id = "qwen4-35b-a3b-strata-compact"
+engine = "strata"
+label = "Qwen4-35B-A3B Compact (+vision)"
+repo = "strata-engine/Qwen4-35B-A3B-Strata"
+file = "Qwen4-35B-A3B-Compact.strata"
+alias = "qwen4-35b-a3b-compact"
+weights_gb = 15.263  # pack only, plus the shared 11.52 GB Q4 lookup table
+licence = "Apache-2.0"
+vision = true
+
+[preset.gpu.default]
+ctx = 8192
+kv = "int8"
+
+[preset.measured]
+L4 = { gen_tps = 53.756, prefill_tps = 2315.558, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
+T4-HIGHMEM = { gen_tps = 35.786, prefill_tps = 942.554, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off, proxy disconnect" }
+
+[preset.evidence.T4-HIGHMEM]
 status = "tested"
-message = "Loaded with 8K context, FP16 KV, vision and DSpark. Readiness used 21,330 of 81,920 MiB VRAM in the November 23 Colab benchmark."
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off, proxy disconnect. Loaded at 8,192 tokens with int8 KV."
+
+[preset.evidence.L4]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off. Loaded at 8,192 tokens with int8 KV."
+
+[[preset]]
+id = "qwen4-35b-a3b-strata-balanced"
+engine = "strata"
+label = "Qwen4-35B-A3B Balanced (+vision)"
+repo = "strata-engine/Qwen4-35B-A3B-Strata"
+file = "Qwen4-35B-A3B-Balanced.strata"
+alias = "qwen4-35b-a3b-balanced"
+weights_gb = 24.87  # pack only, plus the shared 11.52 GB Q4 lookup table
+licence = "Apache-2.0"
+vision = true
+
+[preset.gpu.default]
+ctx = 8192
+kv = "int8"
+
+[preset.measured]
+L4 = { gen_tps = 48.318, prefill_tps = 2123.136, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
+T4-HIGHMEM = { gen_tps = 29.814, prefill_tps = 699.287, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
+
+[preset.evidence.T4-HIGHMEM]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off. Loaded at 8,192 tokens with int8 KV."
+
+[preset.evidence.L4]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off. Loaded at 8,192 tokens with int8 KV."
+
+[[preset]]
+id = "qwen4-35b-a3b-strata-ultra"
+engine = "strata"
+label = "Qwen4-35B-A3B Ultra (+vision)"
+repo = "strata-engine/Qwen4-35B-A3B-Strata"
+file = "Qwen4-35B-A3B-Ultra.strata"
+alias = "qwen4-35b-a3b-ultra"
+weights_gb = 28.079  # pack only, plus the shared 11.52 GB Q4 lookup table
+licence = "Apache-2.0"
+vision = true
+
+[preset.gpu.default]
+ctx = 8192
+kv = "int8"
+
+[preset.measured]
+L4 = { gen_tps = 35.52, prefill_tps = 1578.548, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
+T4-HIGHMEM = { gen_tps = 25.154, prefill_tps = 647.662, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
+
+[preset.evidence.T4-HIGHMEM]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off. Loaded at 8,192 tokens with int8 KV."
+
+[preset.evidence.L4]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off. Loaded at 8,192 tokens with int8 KV."
+
+[[preset]]
+id = "inkling-2-mini-strata-iq3-s"
+engine = "strata"
+label = "Inkling 2 Mini GSQ-RCO-IQ3_S (+vision)"
+repo = "ISTA-DASLab/Inkling-2-Mini-GSQ-RCO-GGUF"
+file = "Inkling-2-Mini-GSQ-RCO-IQ3_S.gguf"
+alias = "inkling-2-mini-iq3-s"
+weights_gb = 11.426
+licence = "Apache-2.0"
+vision = true
+
+[preset.gpu.default]
+ctx = 8192
+kv = "fp16"
+
+[preset.measured]
+L4 = { gen_tps = 49.031, prefill_tps = 1288.323, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
+T4-HIGHMEM = { gen_tps = 30.358, prefill_tps = 92.478, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
+T4 = { gen_tps = 29.787, prefill_tps = 90.04, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect" }
+
+[preset.evidence.T4]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect. Loaded at 8,192 tokens with fp16 KV."
+
+[preset.evidence.T4-HIGHMEM]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2. Loaded at 8,192 tokens with fp16 KV."
+
+[preset.evidence.L4]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2. Loaded at 8,192 tokens with fp16 KV."
+
+[[preset]]
+id = "inkling-2-mini-strata-ud-q4-k-xl"
+engine = "strata"
+label = "Inkling 2 Mini UD-Q4_K_XL (+vision)"
+repo = "unsloth/Inkling-2-Mini-GGUF"
+file = "Inkling-2-Mini-UD-Q4_K_XL.gguf"
+alias = "inkling-2-mini-ud-q4-k-xl"
+weights_gb = 17.63
+licence = "Apache-2.0"
+vision = true
+
+[preset.gpu.default]
+ctx = 8192
+kv = "fp16"
+
+[preset.measured]
+L4 = { gen_tps = 34.893, prefill_tps = 1192.517, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect" }
+T4-HIGHMEM = { gen_tps = 27.739, prefill_tps = 294.767, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off" }
+T4 = { gen_tps = 8.385, prefill_tps = 177.26, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off, vision failed twice (SIGKILL), partial run, proxy disconnect, 1280/768 token limits" }
+
+[preset.evidence.T4]
+status = "tested"
+message = "2026-12-27 · Strata v0.2.44 / Inkling 0.1.83, drafting off. All six text requests completed at 8,192 tokens with fp16 KV. Both vision requests ended with SIGKILL, including the retry after restart."
+
+[preset.evidence.T4-HIGHMEM]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off. Loaded at 8,192 tokens with fp16 KV."
+
+[preset.evidence.L4]
+status = "tested"
+message = "2026-12-27 · 3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect. Loaded at 8,192 tokens with fp16 KV."
+
+[[preset]]
+id = "inkling-2-mini-exl3-310bpw"
+engine = "exllamav3"
+label = "Inkling-2-Mini EXL3 3.10 bpw (+vision)"
+repo = "turboderp/Inkling-2-Mini-exl3"
+revision = "sc_3.10bpw"
+alias = "inkling-2-mini"
+vision = true
+vision_offload = true
+weights_gb = 11.12
+licence = "Apache-2.0"
+
+[preset.gpu.default]
+ctx = 8192
+kv = "FP16"
+
+[preset.measured]
+L4 = { gen_tps = 54.507, prefill_tps = 1400.254, date = "2026-12-27", note = "3 warmed requests, 1.7.6 + TabbyAPI e3fead4, partial run, proxy disconnect" }

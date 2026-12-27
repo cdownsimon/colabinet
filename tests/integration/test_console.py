@@ -466,26 +466,33 @@ async def test_new_session_keeps_an_explicit_class_and_offers_one_that_fits(cons
 
 
 async def test_measured_speeds_show_on_gpu_choices_review_and_models(console):
-    _, client, _ = console
+    world, client, _ = console
+    records = world.sup.presets.presets["qwen38-27b-abl-q4k"].measured
+    speed = records["L4"]
+    gen, pp = f"{speed.gen_tps:,.1f}", f"{speed.prefill_tps:,.0f}"
     page = (await client.get("/new?preset=qwen38-27b-abl-q4k")).text
     speeds = dict(re.findall(r'name="gpu" value="([A-Za-z0-9-]+)".*?class="cb-gpu-speed"[^>]*>([^<]*)<', page, re.S))
-    assert speeds["L4"] == "14.4 tok/s measured" and speeds["A100"] == "46.1 tok/s measured"
+    assert speeds["L4"] == f"{gen} tok/s measured"
+    assert speeds["A100"] == f"{records['A100'].gen_tps:,.1f} tok/s measured"
     assert speeds["CPU"] == ""  # No measurement for this preset on CPU.
     response = await client.post("/ui/new/estimate", headers={"X-CSRF-Token": CSRF},
                                  data={"preset": "qwen38-27b-abl-q4k", "gpu": "L4"})
     assert "<dt>Measured</dt>" in response.text
-    assert ("<strong>14.4 tok/s</strong> generation, 808 tok/s prefill on a 4K-token prompt, on L4 at the "
-            "preset's defaults (2026-11-19). 3 warmed requests, b12359.") in response.text
+    assert (f"<strong>{gen} tok/s</strong> generation, {pp} tok/s prefill on a 4K-token prompt, on L4 at the "
+            f"preset's defaults ({speed.date}). {speed.note[0].upper()}{speed.note[1:]}.") in response.text
     marker = re.search(r'id="gpu-fit" hidden data-fit="([^"]*)"', response.text)
     fit = json.loads(html.unescape(marker.group(1)))
-    assert fit["G4"]["measured"]["gen"] == "67.8" and fit["CPU"]["measured"] is None
+    assert fit["G4"]["measured"]["gen"] == f"{records['G4'].gen_tps:,.1f}" and fit["CPU"]["measured"] is None
     # A greyed-out class still shows the result of its bounded CPU diagnostic.
     response = await client.post("/ui/new/estimate", headers={"X-CSRF-Token": CSRF},
                                  data={"preset": "qwen38-27b-q4km", "gpu": "L4"})
     fit = json.loads(html.unescape(re.search(r'data-fit="([^"]*)"', response.text).group(1)))
-    assert fit["CPU"]["status"] == "blocked" and fit["CPU"]["measured"]["gen"] == "0.028"
+    assert fit["CPU"]["status"] == "blocked" and fit["CPU"]["measured"]["gen"] == "0.023"
     models = (await client.get("/models")).text
-    assert "Measured <strong>14.4</strong> tok/s<br>Prefill 808 tok/s" in models
+    assert f"Measured <strong>{gen}</strong> tok/s<br>Prefill {pp} tok/s" in models
+    assert f'datetime="{speed.date}">{speed.date}</time>' in models
+    metrics = (await client.get("/metrics")).text
+    assert 'id="preset-benchmarks"' in metrics and f"{speed.gen_tps:,.3f}" in metrics
     assert "Measured: engine-reported generation speed" in models
 
 
