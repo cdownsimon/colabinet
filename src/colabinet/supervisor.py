@@ -32,10 +32,10 @@ from .engines.strata import (
     INKLING_CTX,
     INKLING_KV,
     INKLING_REPOS,
+    QWEN4_REPO,
     QWEN36_CTX,
     QWEN36_KV,
     QWEN36_REPO,
-    QWEN4_REPO,
 )
 from .guards import evaluate, evaluate_daily
 from .net import first_free, port_free

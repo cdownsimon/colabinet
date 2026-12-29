@@ -14,12 +14,12 @@ from ..engines.strata import (
     INKLING_CTX,
     INKLING_FILES,
     INKLING_KV,
+    QWEN4_FILES,
     QWEN36_CTX,
     QWEN36_FILE,
     QWEN36_KV,
     QWEN36_QUANT,
     QWEN36_RAM_GIB,
-    QWEN4_FILES,
 )
 from ..fit import EXL3_OVERHEAD_GB, OVERHEAD_GB, Fit, estimate, kv_gb
 from ..metrics import cu_by_group

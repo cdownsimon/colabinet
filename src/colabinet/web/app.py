@@ -19,7 +19,7 @@ from fastapi.templating import Jinja2Templates
 from ..api import parse_deadline
 from ..config import GPU_CLASSES, PACKAGE_DIR, VRAM_GB
 from ..diagnostics import redact_diagnostic
-from ..engines.strata import INKLING_REPOS, QWEN36_REPO, QWEN4_REPO
+from ..engines.strata import INKLING_REPOS, QWEN4_REPO, QWEN36_REPO
 from ..fit import hf_file_gb
 from ..metrics import CHARTS, GROUPS, MEASURES, TIME_PRESETS, QueryError, QuerySpec, to_csv
 from ..presets import PresetError
