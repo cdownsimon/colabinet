@@ -54,7 +54,7 @@ mmproj_gpu = true
 T4 = { gen_tps = 1.484, prefill_tps = 183.814, date = "2026-12-27", note = "1 warmed request, b13368" }
 T4-HIGHMEM = { gen_tps = 4.611, prefill_tps = 202.522, date = "2026-12-27", note = "3 warmed requests, b13368" }
 L4 = { gen_tps = 14.811, prefill_tps = 799.244, date = "2026-12-27", note = "3 warmed requests, b13368" }
-A100 = { gen_tps = 46.09, prefill_tps = 1302.95, date = "2026-11-19", note = "3 warmed requests, b12359" }
+A100 = { gen_tps = 47.77, prefill_tps = 1248.922, date = "2026-12-27", note = "3 warmed requests, b13368" }
 A100-80 = { gen_tps = 48.235, prefill_tps = 1311.03, date = "2026-11-19", note = "3 warmed requests, b12359" }
 G4 = { gen_tps = 67.8, prefill_tps = 3527, date = "2026-10-13" }
 
@@ -97,7 +97,7 @@ CPU = { gen_tps = 0.023, date = "2026-12-27", note = "4-token CPU diagnostic, b1
 T4 = { gen_tps = 1.372, prefill_tps = 194.97, date = "2026-12-27", note = "1 warmed request, b13368" }
 T4-HIGHMEM = { gen_tps = 4.269, prefill_tps = 211.552, date = "2026-12-27", note = "3 warmed requests, b13368" }
 L4 = { gen_tps = 15.213, prefill_tps = 824.656, date = "2026-12-27", note = "3 warmed requests, b13368" }
-A100 = { gen_tps = 48.829, prefill_tps = 1307.85, date = "2026-11-19", note = "3 warmed requests, b12359" }
+A100 = { gen_tps = 52.014, prefill_tps = 1260.164, date = "2026-12-27", note = "3 warmed requests, b13368, proxy disconnect" }
 A100-80 = { gen_tps = 51.932, prefill_tps = 1318.04, date = "2026-11-19", note = "3 warmed requests, b12359" }
 G4 = { gen_tps = 71.2, prefill_tps = 3652, date = "2026-10-13" }
 
@@ -133,7 +133,7 @@ kv = "FP16"
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
 L4 = { gen_tps = 15.702, prefill_tps = 829.93, date = "2026-12-27", note = "3 warmed requests, 1.7.6 + TabbyAPI e3fead4" }
-A100 = { gen_tps = 50.157, prefill_tps = 1860.0, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
+A100 = { gen_tps = 52.98, prefill_tps = 2307.7, date = "2026-12-27", note = "3 warmed requests, 1.7.6 + TabbyAPI e3fead4, proxy disconnect" }
 A100-80 = { gen_tps = 51.613, prefill_tps = 1882.86, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
 G4 = { gen_tps = 67.8, prefill_tps = 4854, date = "2026-10-13" }
 
@@ -170,7 +170,7 @@ kv = "FP16"
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
 L4 = { gen_tps = 15.625, prefill_tps = 1122.792, date = "2026-12-27", note = "3 warmed requests, 1.7.6 + TabbyAPI e3fead4" }
-A100 = { gen_tps = 50.157, prefill_tps = 2757.42, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
+A100 = { gen_tps = 52.98, prefill_tps = 3886.495, date = "2026-12-27", note = "3 warmed requests, 1.7.6 + TabbyAPI e3fead4, proxy disconnect" }
 A100-80 = { gen_tps = 52.288, prefill_tps = 2844.19, date = "2026-11-19", note = "3 warmed requests, 1.6.7+4728158" }
 G4 = { gen_tps = 65.3, prefill_tps = 2346, date = "2026-10-13", note = "prefill includes the VM's first ExLlamaV3 kernel warm-up" }
 
@@ -204,7 +204,7 @@ kv = "f16"
 # Vision is required for these presets; refusal projection remains opt-in.
 
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
-A100 = { gen_tps = 19.494, prefill_tps = 84.11, date = "2026-11-19", note = "3 warmed requests, b12359" }
+A100 = { gen_tps = 19.558, prefill_tps = 84.341, date = "2026-12-27", note = "3 warmed requests, b13368" }
 A100-80 = { gen_tps = 54.97, prefill_tps = 1667.05, date = "2026-11-19", note = "3 warmed requests, b12359" }
 G4 = { gen_tps = 50.8, prefill_tps = 1366, date = "2026-10-13" }
 
@@ -272,7 +272,7 @@ Source: docs/benchmarks/2026-10-13-qwen38-preset-matrix.md."""
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
 T4-HIGHMEM = { gen_tps = 27.155, prefill_tps = 706.195, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP" }
 L4 = { gen_tps = 47.554, prefill_tps = 1277.01, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
-A100 = { gen_tps = 79.087, prefill_tps = 2683.46, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
+A100 = { gen_tps = 73.964, prefill_tps = 2614.526, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP, proxy disconnect" }
 A100-80 = { gen_tps = 88.8, prefill_tps = 2697.53, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 G4 = { gen_tps = 87.9, prefill_tps = 3746, date = "2026-10-13" }
 
@@ -351,7 +351,7 @@ Source: docs/benchmarks/2026-10-13-qwen38-preset-matrix.md."""
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
 T4-HIGHMEM = { gen_tps = 13.379, prefill_tps = 83.194, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP" }
 L4 = { gen_tps = 33.084, prefill_tps = 338.82, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
-A100 = { gen_tps = 76.136, prefill_tps = 2745.42, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
+A100 = { gen_tps = 76.993, prefill_tps = 2698.193, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP, proxy disconnect" }
 A100-80 = { gen_tps = 71.897, prefill_tps = 2941.33, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 G4 = { gen_tps = 48.5, prefill_tps = 3150, date = "2026-10-13" }
 
@@ -425,7 +425,7 @@ Source: docs/benchmarks/2026-10-13-qwen38-preset-matrix.md."""
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
 T4-HIGHMEM = { gen_tps = 11.132, prefill_tps = 58.167, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP" }
 L4 = { gen_tps = 14.756, prefill_tps = 115.222, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP" }
-A100 = { gen_tps = 69.967, prefill_tps = 2081.79, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
+A100 = { gen_tps = 60.182, prefill_tps = 1951.626, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP, proxy disconnect" }
 A100-80 = { gen_tps = 69.049, prefill_tps = 2730.99, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 G4 = { gen_tps = 53.4, prefill_tps = 4018, date = "2026-10-13" }
 
@@ -454,7 +454,7 @@ and an image request identified both shapes. VM setup reached readiness in 4m 20
 [preset.measured]  # Benchmark history and method in docs/benchmarks/2026-11-19-colab-preset-matrix.md
 T4-HIGHMEM = { gen_tps = 63.264, prefill_tps = 851.75, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP, CPU vision, proxy disconnect" }
 L4 = { gen_tps = 65.41, prefill_tps = 1611.17, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.60" }
-A100 = { gen_tps = 135.078, prefill_tps = 6402.96, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
+A100 = { gen_tps = 203.978, prefill_tps = 6245.102, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, MTP, CPU vision, proxy disconnect" }
 A100-80 = { gen_tps = 139.787, prefill_tps = 6471.44, date = "2026-11-19", note = "3 warmed requests, Strata 0.1.61" }
 
 [preset.evidence.T4-HIGHMEM]
@@ -477,6 +477,7 @@ ctx = 8192
 kv = "fp16"
 
 [preset.measured]  # docs/benchmarks/2026-11-23-colab-inkling-2-mini.md
+A100 = { gen_tps = 80.339, prefill_tps = 3680.462, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect, 1280/768 token limits" }
 T4 = { gen_tps = 22.562, prefill_tps = 557.577, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
 T4-HIGHMEM = { gen_tps = 23.595, prefill_tps = 642.391, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
 L4 = { gen_tps = 42.16, prefill_tps = 1413.324, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect" }
@@ -512,7 +513,7 @@ kv = "fp16"
 T4 = { gen_tps = 16.396, prefill_tps = 409.721, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off, proxy disconnect" }
 T4-HIGHMEM = { gen_tps = 18.042, prefill_tps = 432.98, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off" }
 L4 = { gen_tps = 37.511, prefill_tps = 1520.527, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
-A100 = { gen_tps = 58.82, prefill_tps = 2518.06, date = "2026-11-23", note = "2 warmed requests, strata-inkling 0.1.65" }
+A100 = { gen_tps = 67.365, prefill_tps = 3919.319, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, 1280/768 token limits" }
 
 [preset.evidence.T4]
 status = "tested"
@@ -547,6 +548,7 @@ ctx = 8192
 kv = "fp16"
 
 [preset.measured]  # docs/benchmarks/2026-12-27-colab-matrix.md
+A100 = { gen_tps = 79.067, prefill_tps = 3780.732, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, 1280/768 token limits" }
 L4 = { gen_tps = 35.455, prefill_tps = 1358.671, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
 T4-HIGHMEM = { gen_tps = 26.835, prefill_tps = 362.248, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off" }
 T4 = { gen_tps = 9.069, prefill_tps = 196.154, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off, proxy disconnect" }
@@ -579,6 +581,7 @@ ctx = 8192
 kv = "f16"
 
 [preset.measured]
+A100 = { gen_tps = 65.992, prefill_tps = 1456.051, date = "2026-12-27", note = "3 warmed requests, b13368, 1280/768 token limits" }
 L4 = { gen_tps = 43.309, prefill_tps = 1062.917, date = "2026-12-27", note = "3 warmed requests, b13368, partial run, proxy disconnect" }
 T4-HIGHMEM = { gen_tps = 25.931, prefill_tps = 241.203, date = "2026-12-27", note = "3 warmed requests, b13368, 1280/768 token limits" }
 T4 = { gen_tps = 16.018, prefill_tps = 251.302, date = "2026-12-27", note = "3 warmed requests, b13368, proxy disconnect, 1280/768 token limits" }
@@ -600,6 +603,7 @@ ctx = 8192
 kv = "FP16"
 
 [preset.measured]
+A100 = { gen_tps = 73.031, prefill_tps = 2485.753, date = "2026-12-27", note = "2 warmed requests, 1.7.6 + TabbyAPI e3fead4, partial run (third warm reply reached token limit), proxy disconnect, 1280/768 token limits" }
 L4 = { gen_tps = 48.886, prefill_tps = 1750.939, date = "2026-12-27", note = "2 warmed requests, 1.7.6 + TabbyAPI e3fead4, partial run, proxy disconnect" }
 
 [[preset]]
@@ -618,6 +622,7 @@ ctx = 8192
 kv = "f16"
 
 [preset.measured]
+A100 = { gen_tps = 104.593, prefill_tps = 3255.363, date = "2026-12-27", note = "3 warmed requests, b13368, proxy disconnect" }
 L4 = { gen_tps = 40.567, prefill_tps = 1107.672, date = "2026-12-27", note = "3 warmed requests, b13368" }
 T4-HIGHMEM = { gen_tps = 25.167, prefill_tps = 265.724, date = "2026-12-27", note = "3 warmed requests, b13368" }
 
@@ -653,6 +658,7 @@ ctx = 8192
 kv = "int8"
 
 [preset.measured]
+A100 = { gen_tps = 140.302, prefill_tps = 7249.096, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
 L4 = { gen_tps = 53.756, prefill_tps = 2315.558, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
 T4-HIGHMEM = { gen_tps = 35.786, prefill_tps = 942.554, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off, proxy disconnect" }
 
@@ -680,6 +686,7 @@ ctx = 8192
 kv = "int8"
 
 [preset.measured]
+A100 = { gen_tps = 84.899, prefill_tps = 5229.298, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
 L4 = { gen_tps = 48.318, prefill_tps = 2123.136, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
 T4-HIGHMEM = { gen_tps = 29.814, prefill_tps = 699.287, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
 
@@ -707,6 +714,7 @@ ctx = 8192
 kv = "int8"
 
 [preset.measured]
+A100 = { gen_tps = 77.764, prefill_tps = 5071.385, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
 L4 = { gen_tps = 35.52, prefill_tps = 1578.548, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
 T4-HIGHMEM = { gen_tps = 25.154, prefill_tps = 647.662, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / 0.1.94, strata-q4-lite, drafting off" }
 
@@ -734,6 +742,7 @@ ctx = 8192
 kv = "fp16"
 
 [preset.measured]
+A100 = { gen_tps = 90.606, prefill_tps = 2283.209, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect, 1280/768 token limits" }
 L4 = { gen_tps = 49.031, prefill_tps = 1288.323, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
 T4-HIGHMEM = { gen_tps = 30.358, prefill_tps = 92.478, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2" }
 T4 = { gen_tps = 29.787, prefill_tps = 90.04, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect" }
@@ -766,6 +775,7 @@ ctx = 8192
 kv = "fp16"
 
 [preset.measured]
+A100 = { gen_tps = 75.974, prefill_tps = 3275.431, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect, 1280/768 token limits" }
 L4 = { gen_tps = 34.893, prefill_tps = 1192.517, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, DFlash2, proxy disconnect" }
 T4-HIGHMEM = { gen_tps = 27.739, prefill_tps = 294.767, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off" }
 T4 = { gen_tps = 8.385, prefill_tps = 177.26, date = "2026-12-27", note = "3 warmed requests, v0.2.44 / Inkling 0.1.83, drafting off, vision failed twice (SIGKILL), partial run, proxy disconnect, 1280/768 token limits" }
@@ -799,4 +809,5 @@ ctx = 8192
 kv = "FP16"
 
 [preset.measured]
+A100 = { gen_tps = 75.582, prefill_tps = 2497.015, date = "2026-12-27", note = "3 warmed requests, 1.7.6 + TabbyAPI e3fead4, proxy disconnect, 1280/768 token limits" }
 L4 = { gen_tps = 54.507, prefill_tps = 1400.254, date = "2026-12-27", note = "3 warmed requests, 1.7.6 + TabbyAPI e3fead4, partial run, proxy disconnect" }
