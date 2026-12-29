@@ -26,7 +26,7 @@ class LlamaCppEngine:
             "OUT": f"{VM_ROOT}/setup.out",
             "EVENTS": f"{VM_ROOT}/run-{run_id}.jsonl",
             "ENGINE_LOG": f"{VM_ROOT}/engine.log",
-            "LLM_RELEASE": spec.release or "b12359",
+            "LLM_RELEASE": spec.release or "b13368",
             "LLM_REPO": spec.repo,
             "LLM_FILE": spec.file or "",
             "LLM_PORT": str(vm_port),
@@ -38,6 +38,5 @@ class LlamaCppEngine:
             "LLM_MMPROJ_GPU": "1" if spec.mmproj_gpu else "0",
             "LLM_EXTRA_ARGS": json.dumps(list(spec.extra_args)),
         }
-        if spec.template:
-            env["LLM_TEMPLATE"] = f"{VM_ROOT}/templates/{spec.template}"
+        env["LLM_TEMPLATE"] = f"{VM_ROOT}/templates/{spec.template}" if spec.template else ""
         return env

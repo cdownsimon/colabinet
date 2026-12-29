@@ -134,10 +134,54 @@ spends no compute units; Control-C cleans everything up.
 
 Presets in [`presets.toml`](presets.toml) include Qwen3.8-27B as llama.cpp GGUF and ExLlamaV3 EXL3,
 Qwen3.8-Flash-Next as llama.cpp GGUF and three Strata quants, Qwen3.6-35B-A3B as Strata UD-Q4_K_XL,
-and Inkling 2 Mini as native Strata SQ-10, SQ-15 and SQ-20 packs.
+and both **Qwen4-35B-A3B** and **Inkling 2 Mini** across all three engines.
+The engine pins are llama.cpp b13368 (v1.2.0), ExLlamaV3 1.7.6 with TabbyAPI e3fead4, and Strata v0.2.44.
+Strata offers Qwen4 Compact, Balanced and Ultra plus five Inkling variants with DFlash2.
+See [engine setup and fit](docs/engines.md) for package versions and memory requirements.
 Each preset sets per-GPU context and KV-cache defaults and records speeds measured on real runtimes.
 Any other Hugging Face model can be launched from New session; Models then offers a TOML snippet to save it as
 a preset.
+
+<!-- dec27-live -->
+The [December 27 benchmark refresh](docs/benchmarks/2026-12-27-colab-matrix.md) includes 62 GPU measurements and one CPU diagnostic.
+The Models and Metrics pages show the measurement date for each GPU. All 21 eligible presets ran on A100 40 GB. The 80 GB A100 and G4 remain unmeasured in this round.
+The table shows **prefill / generation** in tokens per second. A dash means no paired result.
+
+| Preset | T4 | T4-HIGHMEM | L4 | A100 40 GB |
+|---|---:|---:|---:|---:|
+| `inkling-2-mini-exl3-310bpw` | — | — | 1,400.3 / 54.51† | 2,497.0 / 75.58 |
+| `inkling-2-mini-exl3-410bpw` | — | — | 1,750.9 / 48.89† | 2,485.8 / 73.03† |
+| `inkling-2-mini-sq-10` | 557.6 / 22.56 | 642.4 / 23.59 | 1,413.3 / 42.16 | 3,680.5 / 80.34 |
+| `inkling-2-mini-sq-15` | 409.7 / 16.40 | 433.0 / 18.04 | 1,520.5 / 37.51 | 3,919.3 / 67.37 |
+| `inkling-2-mini-sq-20` | 196.2 / 9.07 | 362.2 / 26.84 | 1,358.7 / 35.45 | 3,780.7 / 79.07 |
+| `inkling-2-mini-strata-iq3-s` | 90.0 / 29.79 | 92.5 / 30.36 | 1,288.3 / 49.03 | 2,283.2 / 90.61 |
+| `inkling-2-mini-strata-ud-q4-k-xl` | 177.3 / 8.39† | 294.8 / 27.74 | 1,192.5 / 34.89 | 3,275.4 / 75.97 |
+| `inkling-2-mini-ud-q4-k-xl` | 251.3 / 16.02 | 241.2 / 25.93 | 1,062.9 / 43.31† | 1,456.1 / 65.99 |
+| `qwen36-35b-a3b-strata-ud-q4-k-xl` | — | 851.8 / 63.26 | — | 6,245.1 / 203.98 |
+| `qwen38-27b-abl-exl3-4bpw` | — | — | 829.9 / 15.70 | 2,307.7 / 52.98 |
+| `qwen38-27b-abl-q4k` | 183.8 / 1.48 | 202.5 / 4.61 | 799.2 / 14.81 | 1,248.9 / 47.77 |
+| `qwen38-27b-exl3-4bpw` | — | — | 1,122.8 / 15.62 | 3,886.5 / 52.98 |
+| `qwen38-27b-q4km` | 195.0 / 1.37 | 211.6 / 4.27 | 824.7 / 15.21 | 1,260.2 / 52.01 |
+| `qwen38-flash-next-abl-q4k-xl` | — | — | — | 84.3 / 19.56 |
+| `qwen38-flash-next-strata-iq2-xs` | — | 706.2 / 27.16 | — | 2,614.5 / 73.96 |
+| `qwen38-flash-next-strata-iq3-s` | — | 58.2 / 11.13 | 115.2 / 14.76 | 1,951.6 / 60.18 |
+| `qwen38-flash-next-strata-iq3-xxs` | — | 83.2 / 13.38 | — | 2,698.2 / 76.99 |
+| `qwen4-35b-a3b-strata-balanced` | — | 699.3 / 29.81 | 2,123.1 / 48.32 | 5,229.3 / 84.90 |
+| `qwen4-35b-a3b-strata-compact` | — | 942.6 / 35.79 | 2,315.6 / 53.76 | 7,249.1 / 140.30 |
+| `qwen4-35b-a3b-strata-ultra` | — | 647.7 / 25.15 | 1,578.5 / 35.52 | 5,071.4 / 77.76 |
+| `qwen4-35b-a3b-ud-q4-k-xl` | — | 265.7 / 25.17 | 1,107.7 / 40.57 | 3,255.4 / 104.59 |
+
+† Partial run or unconfirmed vision. See the linked measurements for individual request results.
+On standard T4, Inkling UD-Q4_K_XL passed vision with llama.cpp. Strata completed text but stopped on both image attempts.
+The four-token CPU diagnostic measured 0.023 tok/s with llama.cpp b13368.
+<!-- /dec27-live -->
+
+In a separate [Qwen4 comparison on T4 High RAM and A100 40 GB](docs/benchmarks/2026-12-27-qwen4-mtp.md),
+multi-token prediction (MTP) increased generation speed by 19–24% across all three Strata tiers on T4 High RAM.
+On A100 40 GB, Compact rose from 140.30 to 167.79 tok/s and Ultra from 77.76 to 123.12 tok/s.
+Balanced changed little, from 84.90 to 84.54 tok/s. The Qwen4 presets and table above use MTP off.
+
+The table below summarizes earlier runs. Refer to Models for each measurement’s date and engine details.
 
 | GPU class | VRAM | host RAM | rate (CU/h) | generation speed |
 |---|---:|---:|---:|---|

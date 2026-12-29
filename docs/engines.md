@@ -6,7 +6,7 @@ colabinet runs one of three inference engines on the Colab VM, each behind the s
 |---|---|---|
 | [llama.cpp](https://github.com/ggml-org/llama.cpp) `llama-server` | GGUF | prebuilt CUDA 12.8 binary; offloads layers to the CPU when VRAM runs out; vision through an `mmproj` projector |
 | [ExLlamaV3](https://github.com/turboderp-org/exllamav3) via [TabbyAPI](https://github.com/theroyallab/tabbyAPI) | EXL3 | GPU only; fast, but weights and cache must fit in VRAM |
-| [Strata](https://github.com/Niko1221/Strata) | Qwen GGUF, native Inkling `.strata` | places experts in GPU and host memory. Colabinet serves one sequence at a time. |
+| [Strata](https://github.com/Niko1221/Strata) | Qwen and Inkling GGUF or `.strata` | places experts in GPU and host memory. Colabinet serves one sequence at a time. |
 
 Engine versions are pinned in the `[engines]` table of `presets.toml`.
 
@@ -95,10 +95,8 @@ unless it cannot run the model. The Models page shows the same verdicts, plus ea
   separated by repository, so publishers' identical projector filenames never collide.
 - **Flash-Next GGUF** (111.3 GB in four shards) needs CPU offload on every class and sufficient host RAM. Its
   default context is 8K; the fit estimate leaves its hybrid KV size unknown. Its vision projector runs on the CPU.
-- **First requests on T4 and A100:** the pinned b11273 binary ships GPU code for sm_86, sm_89 and sm_120a only,
-  so CUDA JIT-compiles the PTX for sm_75/sm_80 on first use. The first request on a new VM waited 131–177 s for
-  its first token, and the 27B Q4_K_M generated 12.0 tok/s on its first A100 pass against 47.2 once warmed.
-  The VM keeps the compiled cache for later models. L4 and G4 run the shipped code directly.
+- Measure first requests separately from warmed requests. Earlier T4 and A100 runs with b11273
+  included CUDA compilation on the first request. The current pin is b13368.
 
 ## ExLlamaV3
 
@@ -111,7 +109,7 @@ unless it cannot run the model. The Models page shows the same verdicts, plus ea
 
 ## Strata
 
-Strata is pinned to [v0.2.19](https://github.com/Niko1221/Strata/releases/tag/v0.2.19) at `c6f6427`.
+Strata is pinned to [v0.2.44](https://github.com/Niko1221/Strata/releases/tag/v0.2.44) at `464a7bd`.
 It needs an NVIDIA GPU, an AVX2 host CPU and driver 580+, and serves one sequence at a time.
 
 ### Qwen3.8 Flash-Next
@@ -135,7 +133,7 @@ The three Flash-Next presets use the original
   it is page cache, not locked memory. Avoid `--ple-io mmap` on memory-tight L4 allocations, where a long-prompt
   trial aborted.
 - **Setup** prepares the engine, model and selected drafter concurrently. On compatible Linux x86-64 VMs,
-  it verifies and caches the release's CUDA 13 engine and vision package (0.1.65). Unsupported GPUs or a
+  it verifies and caches the CUDA 13 engine and vision package (0.1.94 from v0.2.42). Unsupported GPUs or a
   package download or validation failure use a build from the pinned source. A failed setup branch
   cancels its siblings. Downloads and builds consume CU while the runtime is active.
 - **Monitoring** checks the loaded model too, because upstream `/health` can stay HTTP 200 after the native
@@ -165,19 +163,40 @@ and defaults to 8K context, FP32 KV and CPU vision. With vision it downloads 23.
 and host RAM and reads MTP from the GGUF. The Nov. 19 Colab L4 smoke test verified the default configuration,
 streamed text with usage, and an image request through the CPU encoder.
 
+### Qwen4-35B-A3B
+
+The [Strata v0.2.44 feed](https://github.com/Niko1221/Strata/releases/download/v0.2.44/strata-feed.json)
+pins Qwen4's CUDA 13 package `strata-q4-lite` at 0.1.94. It shares a version number with
+the Flash-Next engine and has a separate manifest and binaries. Setup verifies the pinned
+manifest digest and checks every file before launch.
+The [tier manifest](https://github.com/Niko1221/Strata/blob/v0.2.44/terminal/strata_control/qwen4_family.py)
+selects Compact (15.26 GB), Balanced (24.87 GB) and Ultra (28.08 GB). The first two use v3 packs.
+Setup additionally needs a shared 11.52 GB Q4 lookup table, vision weights and conversion space.
+Colabinet requests 8K context, INT8 KV, one sequence and no drafting. Setup refuses disk spill.
+On the standard T4 with 12.67 GiB host RAM the planner required disk spill for all three tiers.
+All three tiers passed text and vision on [T4 High RAM](benchmarks/2026-12-27-colab-matrix.md).
+The other formats are llama.cpp UD-Q4_K_XL and EXL3 3.65 bpw.
+
 ### Inkling 2 Mini
 
-The `inkling-2-mini-sq-10`, `inkling-2-mini-sq-15`, and `inkling-2-mini-sq-20` presets use the
-[native Strata packs](https://huggingface.co/strata-engine/Inkling-2-Mini-Strata) and a separately verified
-`strata-inkling` 0.1.65 CUDA engine. They launch with 8K context, FP16 KV and the 0.64 GB vision pack.
-The VM checks expert placement against available VRAM and host RAM and rejects configurations that would
-spill experts to disk. On both T4 classes, SQ-20 placed 4.53 GB of experts in host RAM and used 14,635 MiB
-of VRAM at readiness in the [December 19 measurements](benchmarks/2026-11-23-colab-inkling-2-mini.md).
+Choose llama.cpp UD-Q4_K_XL, EXL3 3.10 or 4.10 bpw, or Strata.
+On T4 High RAM, ExLlamaV3 1.7.6 failed Inkling prefill even at 3.10 bpw. Its smallest
+relative-bias tile needs 68 KiB of shared memory per block. Both T4 classes provide
+64 KiB, so the console blocks these EXL3 presets there.
 
-Setup checks the loaded pack, context, vision capability, KV type and embedded drafter. In the December L4
-runs the engine identified the drafter as `dspark` but reported `drafting: off`. The separate
-[DSpark comparison](benchmarks/2026-11-23-colab-inkling-dspark.md) uses Strata v0.2.20 and measures
-drafts offered and accepted with drafting disabled and enabled.
+Strata supports
+[native SQ-10, SQ-15 and SQ-20](https://huggingface.co/strata-engine/Inkling-2-Mini-Strata),
+GSQ-RCO IQ3_S and UD-Q4_K_XL. The SQ-20 preset uses SQv2-20. All five use Vision-v2
+and the [DFlash2 sidecar](https://huggingface.co/strata-engine/Inkling-2-Mini-DFlash2).
+The release feed supplies the separate CUDA engine `strata-inkling` 0.1.83 from v0.2.33.
+Setup verifies the package, checks for disk spill and confirms the pack, 8K context, FP16 KV,
+vision and active drafting mode on the running server. DFlash2 requires the verified sidecar.
+When experts spill into host RAM, Strata may keep drafting off. Setup records this decision and
+rechecks the effective mode before declaring the model ready.
+
+[Earlier pack results](benchmarks/2026-11-23-colab-inkling-2-mini.md) use Strata v0.2.19.
+The [DSpark comparison](benchmarks/2026-11-23-colab-inkling-dspark.md) uses v0.2.20.
+Both predate DFlash2 and SQv2-20.
 
 ## Vision requests
 

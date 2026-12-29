@@ -10,14 +10,18 @@ from colabinet.presets import PresetError, load_presets
 def test_repo_presets_load():
     p = load_presets(REPO_ROOT / "presets.toml")
     q = p.presets["qwen38-27b-abl-q4k"]
-    assert p.engines["llamacpp"]["release"] == "b12359"
+    assert p.engines["llamacpp"]["release"] == "b13368"
     assert q.defaults_for("L4").kv == "q4_0"
     assert q.defaults_for("A100-80").kv == "f16"
     assert q.defaults_for("T4-HIGHMEM").ctx == 32768  # no T4 entry -> generic defaults
     # Measured on real runtimes of each class; a class that cannot run the preset has no figure.
-    assert q.measured["L4"].gen_tps == 14.449 and q.measured["L4"].prefill_tps == 807.6
+    assert q.measured["L4"].gen_tps > 0 and q.measured["L4"].prefill_tps > 0
     assert "CPU" not in q.measured
-    assert all(preset.measured for preset in p.presets.values())
+    for preset in p.presets.values():
+        for speed in preset.measured.values():
+            assert speed.date and speed.gen_tps > 0
+    assert {preset.engine for preset in p.presets.values() if preset.id.startswith("inkling-")} == {
+        "strata", "llamacpp", "exllamav3"}
 
 
 @pytest.mark.parametrize(

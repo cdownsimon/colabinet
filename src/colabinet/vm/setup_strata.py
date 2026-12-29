@@ -21,7 +21,7 @@ from pathlib import Path
 
 E = os.environ.get
 ROOT = Path(E("COLABINET_ROOT", "/content/colabinet"))
-RELEASE = "c6f6427d9de9016fd92d13e29740f65625261df7"
+RELEASE = "464a7bde8c67caf98a65a971fa8bc9856720941c"
 CHECKOUT = ROOT / f"Strata-{RELEASE[:7]}"
 SOURCE = CHECKOUT / "terminal"
 DATA = ROOT / "strata-data"
@@ -32,12 +32,16 @@ QWEN36_REPO = "unsloth/Qwen3.6-35B-A3B-MTP-GGUF"
 QWEN36_QUANT = "UD-Q4_K_XL"
 QWEN36_FILE = f"Qwen3.6-35B-A3B-{QWEN36_QUANT}.gguf"
 INKLING_REPO = "strata-engine/Inkling-2-Mini-Strata"
-ENGINE_VERSION = "0.1.65"
-RELEASE_ASSETS = "https://github.com/Niko1221/Strata/releases/download/v0.2.19"
+QWEN4 = "qwen4-35b-a3b"
+# The v0.2.44 feed reuses different releases for each Linux CUDA 13 engine.
+ENGINE_VERSION = "0.1.94"
+INKLING_VERSION = "0.1.83"
+RELEASE_ASSETS = "https://github.com/Niko1221/Strata/releases/download/v0.2.42"
 ENGINE_URL = f"{RELEASE_ASSETS}/strata-engine-{ENGINE_VERSION}-linux-x86_64-cuda-cuda13.tar.gz"
-ENGINE_SHA256 = "77a6fd933d41f1968c069fe04995f729128735d0fc7c53e446dd4a1f9c7fbf49"
-ENGINE_ARCHS = {75, 86, 89, 120}
-INKLING_SHA256 = "b5131c902915851098dce383c88b1c4a7418aa2a5047892882e86f6a369dbf86"
+ENGINE_SHA256 = "67a45d7d7e1c9b5e15f13ee402eae61053db774ef8bf48f707d7fbeb00120740"
+QWEN4_MANIFEST_SHA256 = "c6c4f8305247f90436a0f0b42602fc28cce83ae39b1145300ccbbab438cdfc28"
+ENGINE_ARCHS = {75, 80, 86, 89, 90, 120}
+INKLING_SHA256 = "d2122af7192c21bc59660f2582f84bfb0232dca13b22f5d19103661e88e54e3a"
 ENGINE_PACKAGE_MARKER = ".colabinet-package-sha256"
 T0 = time.monotonic()
 STOP_PATTERNS = ("[l]lama-server", "[t]abbyAPI/main.py", "[s]erve/server.py.*--engine strata",
@@ -182,6 +186,10 @@ def check_hardware(upstream, quant, ctx, low_ram, choose_drafting, family="qwen"
     if not avx2:
         raise RuntimeError(f"Strata requires an AVX2 CPU; detected {cpu}")
     ram = upstream.ram_gb()
+    if family == QWEN4:
+        event("gpu_info", nvidia_smi=f"{gpu['name']}, {gpu['vram_gb'] * 1024:.0f}, {gpu['driver']}",
+              ram_gb=round(ram, 1), low_ram=False)
+        return False, gpu, "off"
     if family == "qwen36":
         model = upstream.OWN_PATH_FAMILIES[family]
         required = model["models"][quant]["ram_gb"]
@@ -232,7 +240,19 @@ def prepare(env):
                                            env["STRATA_FAMILY"])
     env["STRATA_DRAFTING"] = drafting
     event("drafting_selected", requested=requested, selected=drafting)
-    check_storage(upstream, env, low_ram)
+    if env["STRATA_FAMILY"] == QWEN4:
+        if not prebuilt_supported(gpu):
+            raise RuntimeError("Qwen4 requires a supported Linux CUDA 13 runtime")
+        # Use the same placement policy and table as setup. Never permit a disk-backed fallback.
+        plan = upstream.qwen4_fit.advise(gpu["vram_gb"], upstream.ram_gb(), ctx=int(env["STRATA_CTX"]),
+                                          build=quant, ple="Q4", vision=env["STRATA_VISION"] != "none",
+                                          mtp=False, backend="cuda", kv="int8", on_main=True)
+        if plan["mode"] == "drive" or plan["kv"] != "int8" or plan["build"] != quant:
+            raise RuntimeError(f"Qwen4 {quant} cannot fit the requested KV/context without disk spill")
+        event("qwen4_fit", quant=quant, mode=plan["mode"], ram_need_gib=plan["ram_need_gib"])
+        # Upstream checks free disk for the tier, conversion and table before fetching.
+    else:
+        check_storage(upstream, env, low_ram)
     python = setup_python(env)
     event("setup_prepare_done", seconds=round(time.monotonic() - started, 1), low_ram=low_ram)
     return python, low_ram, gpu, started
@@ -270,6 +290,8 @@ def dir_bytes(path):
 
 def model_artifacts(env):
     models = DATA / "models"
+    if env.get("STRATA_FAMILY") == QWEN4:
+        return [models / QWEN4 / env["STRATA_FILE"]]
     if env.get("STRATA_FAMILY") == "qwen36":
         folder = models / f"qwen36-{QWEN36_QUANT}"
         files = [folder / QWEN36_FILE]
@@ -412,7 +434,7 @@ def probe_inkling(engine, env, cancel):
     if "not found" in linked:
         raise RuntimeError("Strata Inkling package has unresolved libraries")
     version = run([str(executable), "--version"], env=probe_env, timeout=30, cancel=cancel, label="engine")
-    if ENGINE_VERSION not in version:
+    if INKLING_VERSION not in version:
         raise RuntimeError(f"Unexpected Strata Inkling engine version: {version.strip()}")
 
 
@@ -425,13 +447,14 @@ def install_inkling(env, started):
     finally:
         sys.path.pop(0)
     quant = env["STRATA_QUANT"]
-    if (env["STRATA_REPO"] != INKLING_REPO or quant not in inkling_fit.BUILDS
+    repo = {"GSQ-RCO-IQ3_S": inkling_family.GSQ_REPO, "UD-Q4_K_XL": "unsloth/Inkling-2-Mini-GGUF"}
+    if (env["STRATA_REPO"] != repo.get(quant, INKLING_REPO) or not inkling_family.is_offered(quant)
             or env["STRATA_FILE"] != inkling_family.build_file(quant)):
-        raise ValueError("Strata Inkling requires a pinned native Inkling 2 Mini pack")
-    if (env["STRATA_KV"], env["STRATA_DRAFTING"], env["STRATA_PROJECTION"]) != ("fp16", "dspark", "off"):
-        raise ValueError("Strata Inkling uses FP16 KV and embedded DSpark")
+        raise ValueError("Strata Inkling requires a pinned Inkling 2 Mini pack")
+    if (env["STRATA_KV"], env["STRATA_DRAFTING"], env["STRATA_PROJECTION"]) != ("fp16", "dflash2", "off"):
+        raise ValueError("Strata Inkling uses FP16 KV and DFlash2")
     gpu = upstream.gpu_info()
-    if not gpu or not prebuilt_supported(gpu, ENGINE_ARCHS | {80}):
+    if not gpu or not prebuilt_supported(gpu, ENGINE_ARCHS - {90}):
         raise RuntimeError("Inkling requires a supported Linux x86-64 NVIDIA GPU and CUDA 13 driver")
     cpu, avx2, _ = upstream.cpu_info()
     if not avx2:
@@ -439,16 +462,21 @@ def install_inkling(env, started):
     ram = upstream.ram_gb()
     ctx = int(env["STRATA_CTX"])
     vision = env["STRATA_VISION"] != "none"
-    placed = inkling_fit.place(quant, gpu["vram_gb"], ram, ctx=ctx, vision=vision)
+    placed = inkling_fit.place(quant, gpu["vram_gb"], ram, ctx=ctx, vision=vision,
+                              backend="cuda", sm=int(gpu["arch"]), fp8_kv=False)
+    if not placed.get("kv_fits", True):
+        raise RuntimeError(f"Inkling {quant} at context {ctx} cannot fit FP16 KV on this GPU")
     if placed["ssd_gb"] > 0.05:
         raise RuntimeError(f"Inkling {quant} at context {ctx} would spill about {placed['ssd_gb']} GB to disk")
     event("gpu_info", nvidia_smi=f"{gpu['name']}, {gpu['vram_gb'] * 1024:.0f}, {gpu['driver']}", ram_gb=round(ram, 1))
     event("inkling_fit", quant=quant, ctx=ctx, vision=vision, **placed)
+    env["STRATA_HOST_EXPERTS"] = "1" if placed["ram_gb"] > 0.05 else "0"
     python = setup_python(env)
     engine = SOURCE / "inkling-engine"
-    archive = f"{RELEASE_ASSETS}/strata-inkling-{ENGINE_VERSION}-linux-x86_64-cuda-cuda13.tar.gz"
+    archive = ("https://github.com/Niko1221/Strata/releases/download/v0.2.33/"
+               f"strata-inkling-{INKLING_VERSION}-linux-x86_64-cuda-cuda13.tar.gz")
     skipped = install_prebuilt(engine, env, threading.Event(), url=archive, sha256=INKLING_SHA256, probe=probe_inkling)
-    event("install_done", engine="strata", release=f"v0.2.19 / strata-inkling {ENGINE_VERSION}",
+    event("install_done", engine="strata", release=f"v0.2.44 / strata-inkling {INKLING_VERSION}",
           seconds=round(time.monotonic() - started, 1), skipped=skipped, source="prebuilt")
     path = SOURCE / f"strata-inkling-2-mini-{quant.lower()}.json"
     model_started = time.monotonic()
@@ -462,17 +490,18 @@ from strata_control import inkling_family as F
 
 path, data, engine = map(Path, sys.argv[1:4])
 quant, alias, ctx, vision, vram, ram = sys.argv[4:]
-names = F.files_of(quant, vision == "yes")
+names = F.files_of(quant, vision == "yes", drafter=True)
 folder = data / "models" / F.FAMILY
 folder.mkdir(parents=True, exist_ok=True)
 options = SimpleNamespace(gguf_dir=None)
 cached = all(S.inkling_have(options, folder / name) for name in names)
-if S.free_gb(folder) < sum(F.FILES[n][0] for n in names if not S.inkling_have(options, folder / n)) / 1e9 + 1:
+if S.free_gb(folder) < sum(F.size_of(n) for n in names if not S.inkling_have(options, folder / n)) / 1e9 + 1:
     raise RuntimeError("Insufficient VM disk space for the Inkling model and vision pack")
 files = {name: S.inkling_fetch(options, name, folder, False) for name in names}
 model = files[names[0]]
 exe = engine / "strata-inkling"
-tok = S.inkling_tokenizer_dir(options, model, folder, data / "packs" / F.model_key(quant) / "tokenizer", exe, False)
+tok_dir = data / "packs" / F.model_key(quant) / "tokenizer"
+tok = S.inkling_tokenizer_dir(options, model, folder, tok_dir, exe, False, data=data)
 if not tok:
     raise RuntimeError("Strata did not provision the Inkling tokenizer")
 args = ["--native", str(model), "--max-context", ctx, "--kv", "fp16",
@@ -722,6 +751,7 @@ def configure(config, env):
     """Check upstream choices and apply only settings upstream's CLI cannot express."""
     args = config["args"]
     qwen36 = env.get("STRATA_FAMILY") == "qwen36"
+    qwen4 = env.get("STRATA_FAMILY") == QWEN4
     if int(argument(args, "--max-context", "0")) != int(env["STRATA_CTX"]):
         raise RuntimeError("Strata setup changed the requested context; refusing silently clamped configuration")
     if qwen36:
@@ -734,7 +764,16 @@ def configure(config, env):
         # Flash-Next setup can omit --kv at a small context.
         args += ["--kv", env["STRATA_KV"]]
     native = Path(argument(args, "--native", ""))
-    if native.name != Path(env["STRATA_FILE"]).name or (qwen36 and native != model_artifacts(env)[0]):
+    if qwen4:
+        folder = DATA / "models" / QWEN4
+        tier = env["STRATA_QUANT"]
+        if config.get("exe") != "component:strata-q4-lite" or config.get("arch") != "qwen4exp_q4_lite":
+            raise RuntimeError("Strata setup selected a different Qwen4 engine")
+        if (native != folder / "main" / tier.lower() / f"{tier}.gguf" or not native.is_file()
+                or not (folder / env["STRATA_FILE"]).is_file()
+                or argument(args, "--ple-gguf") != str(folder / "Qwen4-35B-A3B-PLE-Q4.gguf")):
+            raise RuntimeError("Strata setup selected a different Qwen4 tier or lookup table")
+    elif native.name != Path(env["STRATA_FILE"]).name or (qwen36 and native != model_artifacts(env)[0]):
         raise RuntimeError("Strata setup selected a different model file")
     vision = env["STRATA_VISION"]
     vision_config = config.get("vision") or {}
@@ -755,7 +794,7 @@ def configure(config, env):
         if (layer < 0 or args[layer + 1:layer + 3] != ["4", "44"] or argument(args, "--cvec-mode") != "project"
                 or argument(args, "--cvec-dir") != "per-layer"):
             raise RuntimeError("Strata setup did not use the bundled per-layer projection profile")
-    if not qwen36:
+    if not qwen36 and not qwen4:
         # Direct PLE I/O is the safe default on low-RAM Colab machines.
         args += ["--ple-io", "direct"]
     args += json.loads(env.get("STRATA_EXTRA_ARGS", "[]"))
@@ -781,7 +820,7 @@ def finalize_model(python, env, low_ram, engine_source):
     family = env.get("STRATA_FAMILY", "qwen")
     qwen36 = family == "qwen36"
     quant = env["STRATA_QUANT"]
-    tag = f"qwen36-{quant.lower()}" if qwen36 else quant.lower()
+    tag = f"{family}-{quant.lower()}" if qwen36 or family == QWEN4 else quant.lower()
     path = SOURCE / f"strata-{tag}.json"
     path.unlink(missing_ok=True)
     path.with_suffix(".shared-settings.json").unlink(missing_ok=True)
@@ -797,22 +836,40 @@ def finalize_model(python, env, low_ram, engine_source):
         # v0.2.15 otherwise repairs a cached MTP layer even when --mtp off was explicit.
         script += "S.mtp_corrupt = lambda *args: False\nS.refresh_draft_vocab = lambda *args: None\n"
     script += "raise SystemExit(S.main())\n"
-    engine_args = ["--prebuilt", "", "--cuda", "13"] if engine_source == "prebuilt" else ["--build"]
+    engine_args = ["--build"] if engine_source == "source" else ["--prebuilt", "", "--cuda", "13"]
     flash_next = [] if qwen36 else ["--kv", env["STRATA_KV"],
                                     "--experimental-speed-projection", env["STRATA_PROJECTION"],
                                     "--low-ram", "mmap" if low_ram else "off", "--mtp", "on" if mtp else "off"]
+    if family == QWEN4:
+        flash_next = ["--kv", "int8", "--ple", "q4", "--mtp", "off", "--loop", "off"]
     run([python, "-u", "-c", script, "--family", family, "--model", quant,
          "--context", env["STRATA_CTX"], "--vision", env["STRATA_VISION"], *flash_next,
          "--parallel", "1", "--port", env["STRATA_PORT"],
          "--host", "127.0.0.1", "--data-dir", str(DATA), *engine_args, "--yes", "--no-start"],
         cwd=SOURCE, env=env, timeout=float(env.get("FINALIZE_TIMEOUT", "1800")), label="finalize")
     artifacts = model_artifacts(env)
-    if qwen36 and not all(finished_file(artifact) for artifact in artifacts):
-        raise RuntimeError("Strata setup did not retain the verified Qwen3.6 model files")
-    if not qwen36 and any(not shard.is_file() for shard in artifacts[:2]):
+    if qwen36:
+        for artifact in artifacts:
+            if not finished_file(artifact):
+                raise RuntimeError(f"Strata Qwen3.6 setup failed to verify {artifact.name}")
+    if family == "qwen" and any(not shard.is_file() for shard in artifacts[:2]):
         raise RuntimeError("Strata setup did not retain both official GGUF shards")
     config = configure(json.loads(path.read_text()), env)
-    if engine_source == "prebuilt":
+    if family == QWEN4:
+        # Qwen4's geometry-specific component shares the base version but has different binaries.
+        engine = Path(env["STRATA_COMPONENTS_DIR"]) / "shapes/q4_lite/engine" / (
+            f"{ENGINE_VERSION}-linux-x86_64-cuda-cuda13")
+        manifest = engine / "engine-component.json"
+        if hashlib.sha256(manifest.read_bytes()).hexdigest() != QWEN4_MANIFEST_SHA256:
+            raise RuntimeError("Unexpected Qwen4 CUDA engine manifest")
+        run([python, "-c", "import sys; from pathlib import Path; from strata_control import engine_component as ec; "
+             "ec.verify(ec.read_manifest(Path(sys.argv[1]), 'strata-q4-lite'), full=True)", str(engine)],
+            cwd=SOURCE, env=env, timeout=90, label="engine")
+        config["exe"] = str(engine / "strata")
+        if config.get("vision"):
+            config["vision"]["exe"] = str(engine / "strata-vision")
+        config["lib_dirs"] = [str(engine)]
+    elif engine_source == "prebuilt":
         engine = SOURCE / "engine"
         meta = json.loads((engine / "BUILD.json").read_text())
         if Path(config["exe"]) != engine / "strata" or meta.get("version") != ENGINE_VERSION:
@@ -846,9 +903,9 @@ def confirm_capabilities(health, models, env, metrics):
         raise RuntimeError("Strata health/model metadata did not confirm the requested vision capability")
     engine = metrics.get("engine", {})
     if env.get("STRATA_FAMILY") == "inkling":
-        if (engine.get("arch"), engine.get("model"), engine.get("kv_dtype"), engine.get("drafter")) != (
+        if (engine.get("arch"), engine.get("model"), engine.get("kv_dtype"), engine.get("drafting")) != (
                 "inkling2_loop", env["STRATA_FILE"], env["STRATA_KV"], env["STRATA_DRAFTING"]):
-            raise RuntimeError(f"Strata metrics did not confirm the requested Inkling pack, KV and DSpark: {engine}")
+            raise RuntimeError(f"Strata metrics did not confirm the requested Inkling pack, KV and DFlash2: {engine}")
         return {"vision": wants_vision}
     # Qwen3.6 has fixed FP32 KV and no projection. Its native READY protocol omits those metrics.
     if env.get("STRATA_FAMILY") != "qwen36":
@@ -933,8 +990,15 @@ def serve(python, path, config, env):
             except (OSError, ValueError):
                 time.sleep(3)
                 continue
-            modalities = confirm_capabilities(health, read_json(env["STRATA_PORT"], "/v1/models"), env,
-                                             read_json(env["STRATA_PORT"], "/metrics"))
+            metrics = read_json(env["STRATA_PORT"], "/metrics")
+            engine = metrics.get("engine", {})
+            # On split placements the CUDA engine can decline DFlash2 to preserve expert residency.
+            if (env.get("STRATA_FAMILY") == "inkling" and env.get("STRATA_HOST_EXPERTS") == "1"
+                    and engine.get("drafting") == "off"):
+                event("drafting_selected", requested=env["STRATA_DRAFTING"], selected="off",
+                      reason=engine.get("drafting_note", "Host expert offload"))
+                env = {**env, "STRATA_DRAFTING": "off"}
+            modalities = confirm_capabilities(health, read_json(env["STRATA_PORT"], "/v1/models"), env, metrics)
             warm_table(config, proc, deadline)
             # Warmup may be lengthy; recheck the live service rather than announce a dead process.
             if proc.poll() is not None:
@@ -965,6 +1029,14 @@ def main():
     if family == "inkling":
         if env["STRATA_VISION"] not in ("gpu", "none"):
             raise ValueError("Inkling uses its integrated vision engine")
+    elif family == QWEN4:
+        if (quant not in ("Compact", "Balanced", "Ultra")
+                or env["STRATA_REPO"] != "strata-engine/Qwen4-35B-A3B-Strata"
+                or env["STRATA_FILE"] != f"Qwen4-35B-A3B-{quant}.strata"
+                or (env["STRATA_KV"], env["STRATA_DRAFTING"], env["STRATA_PROJECTION"]) != ("int8", "off", "off")
+                or env["STRATA_VISION"] not in ("gpu", "none") or json.loads(env["STRATA_EXTRA_ARGS"])):
+            raise ValueError("Strata Qwen4 requires a pinned tier, int8 KV and managed options")
+        env["STRATA_QWEN4_ON_MAIN"] = "1"
     elif family == "qwen36":
         if (env["STRATA_REPO"], env["STRATA_FILE"], quant) != (QWEN36_REPO, QWEN36_FILE, QWEN36_QUANT):
             raise ValueError("Strata Qwen3.6 requires the pinned UD-Q4_K_XL MTP GGUF")
@@ -990,17 +1062,25 @@ def main():
         serve(python, path, config, env)
         return
     python, low_ram, gpu, install_started = prepare(env)
-    if family == "qwen36":
-        result = build_engine(python, env, gpu, threading.Event())
-        event("install_done", engine="strata", release=env["STRATA_RELEASE"],
-              seconds=round(time.monotonic() - install_started, 1), skipped=result["skipped"], source=result["source"])
+    if family in ("qwen36", QWEN4):
+        if family == QWEN4:
+            env["STRATA_COMPONENTS_DIR"] = str(SOURCE / "components")
+            source = "component"
+        else:
+            result = build_engine(python, env, gpu, threading.Event())
+            source = result["source"]
+            event("install_done", engine="strata", release=env["STRATA_RELEASE"],
+                  seconds=round(time.monotonic() - install_started, 1), skipped=result["skipped"], source=source)
         started = time.monotonic()
         model_files = model_artifacts(env)
         skipped = all(finished_file(artifact) for artifact in model_files)
-        path, config = finalize_model(python, env, low_ram, result["source"])
+        path, config = finalize_model(python, env, low_ram, source)
+        if family == QWEN4:
+            event("install_done", engine="strata", release=env["STRATA_RELEASE"],
+                  seconds=round(time.monotonic() - install_started, 1), skipped=False, source=source)
         event("download_done", file=env["STRATA_FILE"], gb=round(model_files[0].stat().st_size / 1e9, 2),
               seconds=round(time.monotonic() - started, 1), skipped=skipped)
-        event("drafting_done", mode="mtp", seconds=0, skipped=True, download_bytes=0)
+        event("drafting_done", mode=env["STRATA_DRAFTING"], seconds=0, skipped=True, download_bytes=0)
     else:
         branches = parallel_setup(python, env, low_ram, gpu, install_started)
         path, config = finalize_model(python, env, low_ram, branches["engine"]["source"])

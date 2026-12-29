@@ -133,6 +133,9 @@ def test_qwen36_finalization_and_readiness_use_family_config(tmp_path, monkeypat
     monkeypatch.setattr(vm, "run", finalize)
     config_path, cfg = vm.finalize_model("python", env, False, "prebuilt")
     assert config_path == path and cfg["model_name"] == "qwen36"
+    projector.unlink()
+    with pytest.raises(RuntimeError, match="mmproj-F16.gguf"):
+        vm.finalize_model("python", env, False, "prebuilt")
     assert cfg["drafting"] == "mtp" and "--ple-io" not in cfg["args"] and "--kv" not in cfg["args"]
     health = {"status": "ok", "model": "qwen36", "max_context": 8192, "images": True, "loaded": True}
     metadata = {"data": [{"id": "qwen36", "meta": {"n_ctx": 8192},
@@ -438,7 +441,7 @@ def test_prebuilt_verified_and_reused_with_vision(prebuilt_archive, monkeypatch)
 
 
 @pytest.mark.parametrize(("arch", "driver", "attempted"), [
-    ("89", "580.82.07", True), ("80", "580.82.07", False), ("89", "580.64.99", False),
+    ("89", "580.82.07", True), ("80", "580.82.07", True), ("70", "580.82.07", False), ("89", "580.64.99", False),
 ])
 def test_bad_or_unsupported_prebuilt_falls_back_to_source(prebuilt_archive, monkeypatch, arch, driver, attempted):
     calls = []
@@ -552,3 +555,67 @@ def test_explicit_expert_memory_mode_preserves_fit_guards(monkeypatch, mode, ram
     monkeypatch.setattr(vm, "event", lambda *args, **kwargs: None)
     with pytest.raises(RuntimeError):
         vm.check_hardware(policy, "IQ3_XXS", 32768, mode, lambda gpu: "mtp")
+
+
+def test_inkling_requires_the_active_drafter_not_a_legacy_drafter_label():
+    env = StrataEngine().setup_env(spec(repo=vm.INKLING_REPO, file="Inkling-2-Mini-SQv2-20.strata",
+                                       ctx=8192, kv="fp16"), 8090, 1)
+    assert env["STRATA_QUANT"] == "SQ-20"
+    health = {"model": env["STRATA_ALIAS"], "status": "ok", "max_context": 8192, "images": True}
+    models = {"data": [{"id": env["STRATA_ALIAS"], "meta": {"n_ctx": 8192},
+                        "architecture": {"input_modalities": ["text", "image"]}}]}
+    engine = {"arch": "inkling2_loop", "model": env["STRATA_FILE"], "kv_dtype": "fp16",
+              "drafter": "dspark", "drafting": "off"}
+    with pytest.raises(RuntimeError, match="DFlash2"):
+        vm.confirm_capabilities(health, models, env, {"engine": engine})
+    engine["drafting"] = "dflash2"
+    assert vm.confirm_capabilities(health, models, env, {"engine": engine}) == {"vision": True}
+
+
+def test_qwen4_manages_tier_and_drafting():
+    tier = spec(repo="strata-engine/Qwen4-35B-A3B-Strata", file="Qwen4-35B-A3B-Compact.strata", ctx=8192)
+    env = StrataEngine().setup_env(tier, 8090, 2)
+    assert (env["STRATA_FAMILY"], env["STRATA_QUANT"], env["STRATA_DRAFTING"]) == (vm.QWEN4, "Compact", "off")
+    for changes in ({"kv": "f32"}, {"refusal_projection": True}, {"extra_args": ("--mtp", "on")},
+                    {"file": "Qwen4-35B-A3B-Compact-v3.strata"}):
+        with pytest.raises(ValueError, match="Qwen4"):
+            validate_spec(replace(tier, **changes))
+
+
+def test_qwen4_pins_the_geometry_specific_engine(tmp_path, monkeypatch):
+    monkeypatch.setattr(vm, "SOURCE", tmp_path)
+    monkeypatch.setattr(vm, "DATA", tmp_path / "data")
+    monkeypatch.setattr(vm, "event", lambda *args, **kwargs: None)
+    env = runtime_env(repo="strata-engine/Qwen4-35B-A3B-Strata", file="Qwen4-35B-A3B-Compact.strata", ctx=8192)
+    env["STRATA_COMPONENTS_DIR"] = str(tmp_path)
+    engine = tmp_path / "shapes/q4_lite/engine" / f"{vm.ENGINE_VERSION}-linux-x86_64-cuda-cuda13"
+    engine.mkdir(parents=True)
+    manifest = engine / "engine-component.json"
+    manifest.write_bytes(b"expected")
+    monkeypatch.setattr(vm, "QWEN4_MANIFEST_SHA256", hashlib.sha256(b"expected").hexdigest())
+    pack, = vm.model_artifacts(env)
+    native = pack.parent / "main/compact/Compact.gguf"
+    native.parent.mkdir(parents=True)
+    native.touch()
+    pack.touch()
+    verified = []
+
+    def finalize(cmd, **kwargs):
+        if kwargs["label"] == "engine":
+            verified.append(cmd[-1])
+            return
+        assert vm.argument(cmd, "--ple") == "q4" and vm.argument(cmd, "--mtp") == "off"
+        (tmp_path / "strata-qwen4-35b-a3b-compact.json").write_text(json.dumps({
+            "exe": "component:strata-q4-lite", "arch": "qwen4exp_q4_lite",
+            "args": ["--native", str(native), "--max-context", "8192", "--kv", "int8", "--vision",
+                     "--ple-gguf", str(pack.parent / "Qwen4-35B-A3B-PLE-Q4.gguf")],
+            "vision": {"gpu": True},
+        }))
+
+    monkeypatch.setattr(vm, "run", finalize)
+    _, cfg = vm.finalize_model("python", env, False, "component")
+    assert cfg["exe"] == str(engine / "strata") and verified == [str(engine)]
+    assert cfg["vision"]["exe"] == str(engine / "strata-vision")
+    manifest.write_bytes(b"wrong")
+    with pytest.raises(RuntimeError, match="manifest"):
+        vm.finalize_model("python", env, False, "component")

@@ -291,16 +291,19 @@
     const repo = document.getElementById('repo');
     const qwen36 = engine === 'strata' && (custom
       ? repo.value.trim() === form.dataset.qwen36Repo : select.selectedOptions[0]?.dataset.qwen36 === 'true');
+    const qwen4 = engine === 'strata' && (custom
+      ? repo.value.trim() === form.dataset.qwen4Repo : select.selectedOptions[0]?.dataset.qwen4 === 'true');
     const inkling = engine === 'strata' && (custom
-      ? repo.value.trim() === form.dataset.inklingRepo : select.selectedOptions[0]?.dataset.inkling === 'true');
+      ? JSON.parse(form.dataset.inklingRepos).includes(repo.value.trim()) : select.selectedOptions[0]?.dataset.inkling === 'true');
     if (form.dataset.engine && (form.dataset.engine !== engine || (form.dataset.qwen36 === 'true') !== qwen36
-      || (form.dataset.inkling === 'true') !== inkling)) {
+      || (form.dataset.qwen4 === 'true') !== qwen4 || (form.dataset.inkling === 'true') !== inkling)) {
       document.getElementById('kv').value = '';
       document.getElementById('extra_args').value = '';
       document.getElementById('refusal_projection').value = '';
     }
     form.dataset.engine = engine;
     form.dataset.qwen36 = String(qwen36);
+    form.dataset.qwen4 = String(qwen4);
     form.dataset.inkling = String(inkling);
     engineControl.value = engine;
     form.querySelectorAll('.cb-custom').forEach((field) => {
@@ -309,21 +312,21 @@
       field.querySelectorAll('input, select').forEach((control) => control.disabled = !enabled);
     });
     document.getElementById('kv').setAttribute('list', `kv-types-${engine}`);
-    document.getElementById('extra_args').disabled = inkling;
-    document.getElementById('extra_args').placeholder = qwen36 || inkling ? '' : engine === 'exllamav3'
+    document.getElementById('extra_args').disabled = inkling || qwen4;
+    document.getElementById('extra_args').placeholder = qwen36 || qwen4 || inkling ? '' : engine === 'exllamav3'
       ? 'model.chunk_size=4096' : engine === 'strata' ? '--ple-io direct' : '--reasoning-budget 4096';
-    const projection = engine === 'strata' && !qwen36 && !inkling;
+    const projection = engine === 'strata' && !qwen36 && !qwen4 && !inkling;
     document.getElementById('projection-field').hidden = !projection;
     document.getElementById('refusal_projection').disabled = !projection;
     document.getElementById('ctx').placeholder = custom && engine === 'strata'
-      ? (qwen36 || inkling ? '8192' : '131072') : 'preset default';
+      ? (qwen36 || qwen4 || inkling ? '8192' : '131072') : 'preset default';
     document.getElementById('parallel').placeholder = engine === 'strata' ? '1 (FIFO, single sequence)' : 'preset default';
-    document.getElementById('kv').disabled = qwen36 || inkling;
-    document.getElementById('kv').placeholder = inkling ? 'fp16 (fixed)' : qwen36 ? 'f32 (fixed)'
+    document.getElementById('kv').disabled = qwen36 || qwen4 || inkling;
+    document.getElementById('kv').placeholder = qwen4 ? 'int8 (fixed)' : inkling ? 'fp16 (fixed)' : qwen36 ? 'f32 (fixed)'
       : custom && engine === 'strata' ? 'int8' : 'preset default';
     repo.placeholder = engine === 'strata'
       ? 'ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF' : 'org/model';
-    document.getElementById('file').placeholder = inkling ? 'Inkling-2-Mini-SQ-15.strata'
+    document.getElementById('file').placeholder = qwen4 ? 'Qwen4-35B-A3B-Compact.strata' : inkling ? 'Inkling-2-Mini-SQ-15.strata'
       : qwen36 ? 'Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf' : engine === 'strata'
       ? 'IQ2_XS/Qwen3.8-Flash-Next-GSQ-RCO-IQ2_XS-00001-of-00002.gguf' : 'model-Q4_K_M.gguf';
   };
@@ -331,19 +334,20 @@
     const model = select.selectedOptions[0]?.dataset;
     const engine = model?.engine || 'llamacpp';
     const qwen36 = engine === 'strata' && model?.qwen36 === 'true';
+    const qwen4 = engine === 'strata' && model?.qwen4 === 'true';
     const inkling = engine === 'strata' && model?.inkling === 'true';
     const projection = document.getElementById('rc-projection');
-    projection.disabled = engine !== 'strata' || qwen36 || inkling;
+    projection.disabled = engine !== 'strata' || qwen36 || qwen4 || inkling;
     document.getElementById('rc-projection-field').hidden = projection.disabled;
     if (projection.disabled) projection.value = '';
     const kv = document.getElementById('rc-kv');
     kv.dataset.currentKv ??= kv.placeholder;
-    if (kv.disabled !== (qwen36 || inkling)) kv.value = '';
-    kv.disabled = qwen36 || inkling;
-    kv.placeholder = inkling ? 'fp16 (fixed)' : qwen36 ? 'f32 (fixed)' : select.value ? 'preset default' : kv.dataset.currentKv;
+    if (kv.disabled !== (qwen36 || qwen4 || inkling)) kv.value = '';
+    kv.disabled = qwen36 || qwen4 || inkling;
+    kv.placeholder = qwen4 ? 'int8 (fixed)' : inkling ? 'fp16 (fixed)' : qwen36 ? 'f32 (fixed)' : select.value ? 'preset default' : kv.dataset.currentKv;
     kv.setAttribute('list', `rc-kv-types-${engine}`);
-    document.getElementById('rc-extra').disabled = inkling;
-    document.getElementById('rc-extra').placeholder = qwen36 || inkling ? '' : engine === 'exllamav3'
+    document.getElementById('rc-extra').disabled = inkling || qwen4;
+    document.getElementById('rc-extra').placeholder = qwen36 || qwen4 || inkling ? '' : engine === 'exllamav3'
       ? 'model.chunk_size=4096' : engine === 'strata' ? '--ple-io direct' : '--reasoning-budget 4096';
   };
   window.cbReviewCreate = async () => {

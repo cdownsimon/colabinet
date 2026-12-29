@@ -144,13 +144,13 @@ def test_llama_server_exit_names_an_oom_kill_or_its_last_error(tmp_path, monkeyp
 def test_llamacpp_env_from_preset():
     p = load_presets(REPO_ROOT / "presets.toml")
     spec = RunSpec.from_preset(p.presets["qwen38-27b-abl-q4k"], "L4", p.engines, ctx=65536)
-    assert (spec.kv, spec.ctx, spec.release, spec.mmproj_gpu) == ("q4_0", 65536, "b12359", False)
+    assert (spec.kv, spec.ctx, spec.release, spec.mmproj_gpu) == ("q4_0", 65536, "b13368", False)
     eng = ENGINES["llamacpp"]
     env = eng.setup_env(spec, 8090, run_id=4)
     assert env["SCRIPT"] == "/content/colabinet/setup_llamacpp.py"
     assert env["EVENTS"] == "/content/colabinet/run-4.jsonl" and env["LLM_KV"] == "q4_0"
-    assert env["LLM_RELEASE"] == "b12359"
-    assert eng.setup_env(replace(spec, release=None), 8090, run_id=4)["LLM_RELEASE"] == "b12359"
+    assert env["LLM_RELEASE"] == "b13368"
+    assert eng.setup_env(replace(spec, release=None), 8090, run_id=4)["LLM_RELEASE"] == "b13368"
     assert eng.setup_env(replace(spec, release="b11273"), 8090, run_id=4)["LLM_RELEASE"] == "b11273"
     assert env["LLM_TEMPLATE"] == "/content/colabinet/templates/qwen38_effort_map.jinja"
     remote = [r for _, r in eng.uploads(spec)]
@@ -193,7 +193,7 @@ def test_llamacpp_install_and_rollback_select_only_requested_release(tmp_path, l
     legacy_binary.write_text("legacy")
     (tmp_path / ".installed-b11273").touch()
 
-    for release in ("b11273", "b12359", "b11273"):
+    for release in ("b11273", "b13368", "b11273"):
         directory = tmp_path / release
         server, libraries = setup_llamacpp.install(release)
         assert Path(server) == directory / f"llama-{release}" / "llama-server"
@@ -208,7 +208,7 @@ def test_llamacpp_install_and_rollback_select_only_requested_release(tmp_path, l
     assert len(downloads) == 4
     assert [(kind, data["release"], data["skipped"]) for kind, data in events] == [
         ("install_done", "b11273", False),
-        ("install_done", "b12359", False),
+        ("install_done", "b13368", False),
         ("install_done", "b11273", True),
     ]
 
@@ -216,8 +216,8 @@ def test_llamacpp_install_and_rollback_select_only_requested_release(tmp_path, l
 def test_llamacpp_interrupted_install_can_retry(tmp_path, llama_archives, monkeypatch):
     downloads, events = llama_archives
     setup_llamacpp.install("b11273")
-    target = tmp_path / "b12359"
-    staging = tmp_path / ".b12359.partial"
+    target = tmp_path / "b13368"
+    staging = tmp_path / ".b13368.partial"
     # Model a previous VM process dying before it could clean up.
     staging.mkdir()
     (staging / "llama-server").write_text("incomplete")
@@ -233,13 +233,13 @@ def test_llamacpp_interrupted_install_can_retry(tmp_path, llama_archives, monkey
     with monkeypatch.context() as interrupted:
         interrupted.setattr(setup_llamacpp.urllib.request, "urlretrieve", interrupt_runtime_download)
         with pytest.raises(InterruptedError, match="download interrupted"):
-            setup_llamacpp.install("b12359")
+            setup_llamacpp.install("b13368")
     assert not target.exists()
     assert not staging.exists()
     assert [data["release"] for _, data in events] == ["b11273"]
 
-    server, _ = setup_llamacpp.install("b12359")
-    assert Path(server).read_text() == "b12359" and len(downloads) == 5
+    server, _ = setup_llamacpp.install("b13368")
+    assert Path(server).read_text() == "b13368" and len(downloads) == 5
     assert not staging.exists()
     assert not list(target.rglob("*.tar.gz"))
     old_server, _ = setup_llamacpp.install("b11273")

@@ -217,7 +217,7 @@ async def test_retry_keeps_projection_and_does_not_replace_the_run(supervisor, m
 
 
 def test_current_presets_and_legacy_run_specs_use_the_new_strata_pin(supervisor):
-    expected = "c6f6427d9de9016fd92d13e29740f65625261df7"
+    expected = "464a7bde8c67caf98a65a971fa8bc9856720941c"
     assert supervisor.presets.engines["strata"]["release"] == RELEASE == expected
     for preset in supervisor.presets.presets.values():
         if preset.engine == "strata":
@@ -225,7 +225,8 @@ def test_current_presets_and_legacy_run_specs_use_the_new_strata_pin(supervisor)
             assert spec.release == expected
             env = StrataEngine().setup_env(dataclasses.replace(spec, release=LEGACY_RELEASE), 8090, 1)
             assert env["STRATA_RELEASE"] == expected
-            assert env["STRATA_DRAFTING"] == ("dspark" if env["STRATA_FAMILY"] == "inkling" else "mtp")
+            drafting = {"inkling": "dflash2", "qwen4-35b-a3b": "off"}.get(env["STRATA_FAMILY"], "mtp")
+            assert env["STRATA_DRAFTING"] == drafting
 
 
 @pytest.mark.parametrize("preset_id", [QWEN36_PRESET, None])
